@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends
+import asyncio
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.schemas import CapabilityOut, RunCreate, RunOut, TraceOut
@@ -34,7 +37,14 @@ def list_capabilities(session: Session = Depends(get_session)) -> list[Capabilit
 @api_router.post("/v1/runs", response_model=RunOut)
 async def create_run(body: RunCreate, session: Session = Depends(get_session)) -> RunOut:
     orchestrator = Orchestrator(session)
-    run = await orchestrator.run(body.goal.strip(), body.preference)
+    try:
+        run = await orchestrator.run(body.goal, body.preference)
+    except SQLAlchemyError as exc:
+        await asyncio.to_thread(session.rollback)
+        raise HTTPException(
+            status_code=503,
+            detail="The run could not be saved. Please try again later.",
+        ) from exc
     trace = None
     if run.trace:
         trace = TraceOut(

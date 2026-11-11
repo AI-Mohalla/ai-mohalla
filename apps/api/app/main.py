@@ -6,15 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.config import settings
 from app.observability.middleware import RequestIdMiddleware
-from app.persistence.database import Base, engine
-from app.persistence.database import SessionLocal
+from app.persistence import database as persistence
 from app.registry.catalog import seed_capabilities
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
+    persistence.Base.metadata.create_all(bind=persistence.engine)
+    db = persistence.SessionLocal()
     try:
         seed_capabilities(db)
     finally:

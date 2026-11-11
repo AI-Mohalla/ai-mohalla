@@ -2,11 +2,19 @@
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
 *.pem
 credentials.json
 
 # Local-only documentation
 local_docs/
+
+# Local SQLite
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
 
 # Python
 __pycache__/

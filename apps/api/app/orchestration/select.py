@@ -8,6 +8,10 @@ _WEIGHTS: dict[Preference, dict[str, float]] = {
 }
 
 
+class NoAvailableCapabilitiesError(ValueError):
+    pass
+
+
 def _task_fit(capability: Capability, understanding: TaskUnderstanding) -> float:
     supported = {item.lower() for item in capability.supported_tasks}
     if understanding.task_type.value in supported or "other" in supported:
@@ -35,7 +39,7 @@ def select_capability(
 ) -> tuple[Capability, str]:
     available = [item for item in capabilities if item.available]
     if not available:
-        raise ValueError("No available capabilities in the registry")
+        raise NoAvailableCapabilitiesError("No capabilities are available. Please try again later.")
 
     ranked = sorted(
         available,

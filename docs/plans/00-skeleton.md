@@ -31,8 +31,8 @@ Users ask for outcomes, not models. Routing must not live in the UI.
 
 - API: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, `uv`
 - Web: Next.js App Router, TypeScript
-- DB: Postgres
-- First real provider: OpenAI-compatible chat completions (`OPENAI_API_KEY`, `OPENAI_MODEL`)
+- DB: Supabase Postgres (SQLAlchemy + Alembic). Tests use in-memory SQLite. `infra/docker-compose.yml` is an optional local Postgres fallback.
+- First real provider: OpenAI-compatible chat completions (`OPENAI_API_KEY`, `MOHALLA_FAST_MODEL`, `MOHALLA_STRONG_MODEL`)
 - One mock provider for tests
 
 ## Orchestration in this slice

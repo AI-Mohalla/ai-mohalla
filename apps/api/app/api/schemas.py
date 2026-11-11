@@ -1,10 +1,12 @@
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, StringConstraints
 
 from app.domain.models import Preference
 
 
 class RunCreate(BaseModel):
-    goal: str = Field(min_length=1, max_length=20_000)
+    goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)]
     preference: Preference = Preference.BALANCED
 
 

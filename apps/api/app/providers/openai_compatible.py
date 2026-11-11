@@ -1,7 +1,7 @@
 import httpx
 
 from app.config import settings
-from app.providers.base import CompletionRequest, CompletionResult
+from app.providers.base import CompletionRequest, CompletionResult, ProviderError
 
 
 class OpenAICompatibleAdapter:
@@ -30,9 +30,25 @@ class OpenAICompatibleAdapter:
             "temperature": 0.3,
         }
         url = f"{self.base_url}/chat/completions"
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(url, headers=headers, json=payload)
-            response.raise_for_status()
-            data = response.json()
-        text = data["choices"][0]["message"]["content"]
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(url, headers=headers, json=payload)
+                response.raise_for_status()
+                data = response.json()
+        except httpx.TimeoutException as exc:
+            raise ProviderError("The model provider timed out. Please try again.") from exc
+        except httpx.HTTPStatusError as exc:
+            raise ProviderError(
+                f"The model provider returned HTTP {exc.response.status_code}."
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError("Could not reach the model provider.") from exc
+        except ValueError as exc:
+            raise ProviderError("The model provider returned an invalid response.") from exc
+        try:
+            text = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError("The model provider returned an invalid response.") from exc
+        if not isinstance(text, str) or not text.strip():
+            raise ProviderError("The model provider returned an empty answer.")
         return CompletionResult(text=text)

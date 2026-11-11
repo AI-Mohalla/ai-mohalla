@@ -56,7 +56,7 @@ def row_to_capability(row: CapabilityRow) -> Capability:
 
 
 def capabilities_from_rows(session: Session) -> list[Capability]:
-    rows = session.scalars(select(CapabilityRow)).all()
+    rows = session.scalars(select(CapabilityRow).order_by(CapabilityRow.id)).all()
     return [row_to_capability(row) for row in rows]
 
 

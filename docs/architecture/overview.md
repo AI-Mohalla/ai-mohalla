@@ -1,6 +1,6 @@
 # Architecture overview
 
-This is the intended shape of the skeleton, not a claim that the apps already exist.
+This describes the implemented skeleton in `apps/api` and `apps/web`.
 
 ## Conceptual flow
 
@@ -27,7 +27,7 @@ ai-mohalla/
     api/                 # FastAPI orchestration service
     web/                 # Next.js App Router UI
   infra/
-    docker-compose.yml   # Postgres (later api/web)
+    docker-compose.yml   # optional local Postgres (this project uses Supabase)
 ```
 
 Python and TypeScript stay separate. Share **contracts** via OpenAPI (`/v1/...`), not a shared runtime.
@@ -41,7 +41,7 @@ apps/api/app/
   providers/       # adapter protocol + OpenAI + mock
   orchestration/   # understand → select → execute → evaluate
   api/             # HTTP only
-  persistence/     # SQLAlchemy + Alembic
+  persistence/     # SQLAlchemy + Alembic → Supabase Postgres (SQLite in tests)
   observability/   # request id, latency, cost placeholders
   auth/            # boundary only in this slice (no real auth)
 ```
