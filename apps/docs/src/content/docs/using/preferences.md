@@ -8,9 +8,9 @@ Preferences tell the router which characteristics to prioritize. They are not pr
 | Interface choice | API value | Priority | Current seeded selection |
 | --- | --- | --- | --- |
 | Balanced | `balanced` | Quality, cost, and latency together | Mohalla Fast |
-| Best quality | `quality` | Higher quality tier | Mohalla Strong |
-| Fastest | `speed` | Lower latency tier | Mohalla Fast |
-| Lowest cost | `cost` | Lower cost tier | Mohalla Fast |
+| Quality | `quality` | Higher quality tier | Mohalla Strong |
+| Speed | `speed` | Lower latency tier | Mohalla Fast |
+| Cost | `cost` | Lower cost tier | Mohalla Fast |
 
 Balanced is the default. It can select the same capability as another preference; the system does not need a different model for every button.
 
@@ -22,7 +22,7 @@ The catalog may change as the instance operator adds or updates capabilities. A 
 
 ## What the tiers mean
 
-Quality, cost, and latency tiers run from 1 to 3. Higher quality is favored for Best quality; lower cost and latency are favored for Lowest cost and Fastest.
+Quality, cost, and latency tiers run from 1 to 3. Higher quality is favored for Quality; lower cost and latency are favored for Cost and Speed.
 
 The tiers are configured metadata. They do not prove that a particular response is correct, reveal token usage, or tell you how much a provider will charge. There is no billing or token-cost calculation in this preview.
 
@@ -30,4 +30,4 @@ Selection explanations include a routing policy version and a weighted score bet
 
 ## When to change a preference
 
-Use Best quality for a task where depth matters; try Fastest when waiting matters more; use Lowest cost when economy is the priority. Always inspect the result. Changing a preference does not enable retries or fallback if a capability fails.
+Use Quality for a task where depth matters; try Speed when waiting matters more; use Cost when economy is the priority. Always inspect the result. Changing a preference does not enable retries or fallback if a capability fails.

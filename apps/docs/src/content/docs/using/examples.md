@@ -9,7 +9,7 @@ These prompts work as starting text for a goal. Adapt them to your task and incl
 
 > Explain how AI orchestration differs from calling one model directly. Use an everyday analogy, then give a short technical explanation. Assume I am new to the topic.
 
-Try Balanced first. If you need more depth, try Best quality and compare the outcomes.
+Try Balanced first. If you need more depth, try Quality and compare the outcomes.
 
 ## Summarize pasted text
 

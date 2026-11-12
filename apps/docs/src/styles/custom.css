@@ -39,16 +39,6 @@
 }
 body { line-height: 1.75; }
 .site-title img { width: 190px; height: auto; max-height: none; }
-.site-title::after {
-  content: 'DOCS';
-  font: 600 0.75rem/1.4 var(--sl-font);
-  letter-spacing: 0.08em;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 5px;
-  padding: 4px 7px;
-  margin-left: 12px;
-  color: var(--sl-color-gray-2);
-}
 h1, h2, h3 { letter-spacing: -0.035em; }
 h1 { line-height: 1.15; }
 .sl-markdown-content p, .sl-markdown-content li { line-height: 1.8; }
@@ -75,7 +65,6 @@ h1 { line-height: 1.15; }
 .expressive-code pre { border-radius: 10px; }
 @media (max-width: 600px) {
   .site-title img { width: 180px; }
-  .site-title::after { display: none; }
   .hero { padding-block: 2rem 1rem; }
   .hero h1 { font-size: 2.8rem; }
   .hero .tagline { font-size: 1rem; }
@@ -84,4 +73,25 @@ h1 { line-height: 1.15; }
 @media (prefers-reduced-motion: reduce) {
   .card-grid .sl-link-card { transition: none; }
   .card-grid .sl-link-card:hover { transform: none; }
+}
+
+/* Shared product identity; Starlight retains its accessible docs navigation. */
+:root { --sl-color-black: #191e18; --sl-color-bg-nav: #191e18; --sl-color-bg-sidebar: #1e251c; --sl-color-gray-6: #222920; --sl-color-gray-5: #3c4537; --sl-color-accent: #b5c59a; }
+:root[data-theme='light'] { --sl-color-black: #fffaf1; --sl-color-bg-nav: #fffaf1; --sl-color-bg-sidebar: #f4f1e7; --sl-color-gray-6: #f4f1e7; --sl-color-gray-5: #dedfd1; --sl-color-accent: #536543; }
+.hero .sl-link-button { border-radius: 9px; }
+.card-grid .sl-link-card { border-radius: 12px; }
+.hero .sl-link-button.primary { background: var(--sl-color-accent); color: var(--sl-color-black); }
+:root[data-theme='light'] .hero .sl-link-button.primary { background: #303d29; color: #fffdf4; }
+:focus-visible { outline: 3px solid var(--sl-color-accent); outline-offset: 4px; }
+
+/* Equal outer columns keep desktop search centered in the viewport. */
+@media (min-width: 50rem) {
+  .header { grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 28rem) minmax(12rem, 1fr); gap: 1rem; }
+  .header > :nth-child(2) { width: 100%; justify-content: center; }
+  .header site-search button[data-open-modal] { width: 100%; max-width: none; min-height: 44px; }
+  .header .right-group { justify-content: flex-end; }
+  .header .social-icons:empty { display: none; }
+}
+@media (min-width: 50rem) and (max-width: 70rem) {
+  .header .site-title img { width: 180px; }
 }

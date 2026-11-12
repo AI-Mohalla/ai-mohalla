@@ -48,7 +48,7 @@ Open [the local interface](http://localhost:3000). Keep both terminals running.
 
 ### 3. Try your first goal
 
-Ask: **“Explain AI orchestration using an everyday analogy.”** Select **Lowest cost** and submit. Then try **Best quality** and compare the capability in the run details.
+Ask: **“Explain AI orchestration using an everyday analogy.”** Select **Cost** and submit. Then try **Quality** and compare the capability in the run details.
 
 In mock mode, you receive a labeled demo response rather than an AI-generated answer. This verifies the form and selection loop. Follow [your first goal](/using/your-first-goal/) for the rest of the experience.
 

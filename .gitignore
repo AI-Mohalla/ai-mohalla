@@ -30,6 +30,7 @@ build/
 # Node
 node_modules/
 apps/web/.next/
+apps/web/.next-preview/
 apps/web/out/
 apps/web/*.tsbuildinfo
 apps/docs/.astro/

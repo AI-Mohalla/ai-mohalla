@@ -16,6 +16,10 @@ export default defineConfig({
       favicon: '/brand/favicon.ico',
       customCss: ['./src/styles/custom.css'],
       credits: false,
+      components: {
+        ThemeSelect: './src/components/ThemeSelect.astro',
+        SiteTitle: './src/components/SiteTitle.astro',
+      },
       sidebar: [
         { label: 'Welcome', link: '/' },
         { label: 'Start here', items: ['start/introduction', 'start/quickstart'] },

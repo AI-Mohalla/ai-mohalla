@@ -30,7 +30,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://localhost:3000. The UI proxies `/backend/*` to the API on port 8000.
+Open http://localhost:3000. For cross-site navigation, set `NEXT_PUBLIC_DOCS_URL` in `apps/web/.env.local` before building (see `apps/web/.env.example`). The docs app uses `PUBLIC_APP_URL` for its logo link back to the landing page and `PUBLIC_DOCS_URL` for its canonical origin (see `apps/docs/.env.example`). Local defaults use ports 3000 and 4321; set the real public URLs before hosting. The UI proxies `/backend/*` to the API on port 8000.
 
 In development, the API also creates tables on startup if they are missing, then seeds two capabilities (`Mohalla Fast`, `Mohalla Strong`). Production startup does neither. Cost vs quality preferences should select different capabilities. Apply migrations before the first startup of a new database. Startup table creation is a development convenience and does not record an Alembic revision; do not run the initial migration over tables already created this way. Keep any existing database and review its schema before adopting migration tracking.
 

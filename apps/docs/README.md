@@ -19,7 +19,7 @@ pnpm build
 pnpm preview
 ```
 
-The static site is written to `dist/`. The build checks internal links, asset URLs and heading anchors. No hosting service or deployment is configured. Before publishing, set `PUBLIC_DOCS_URL` to the real site origin when building, so canonical URLs and the sitemap use that address instead of the local default. Deploy at the domain root; content links currently assume `/` as the base path.
+The static site is written to `dist/`. The build checks internal links, asset URLs and heading anchors. No hosting service or deployment is configured. Before publishing, set `PUBLIC_DOCS_URL` to the real docs origin for canonical URLs and the sitemap, and `PUBLIC_APP_URL` to the product landing page for the header logo. Both are public build-time values. Copy this app’s `.env.example` to `.env` for local overrides. The logo returns to the product; the Docs badge and sidebar Welcome link return to the docs homepage. Deploy at the domain root; content links currently assume `/` as the base path.
 
 Astro can leave its server running in the background. Stop the docs preview with `pnpm exec astro preview stop`, or the development server with `pnpm exec astro dev stop`, from this directory.
 

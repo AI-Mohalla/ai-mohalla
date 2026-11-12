@@ -5,7 +5,7 @@ description: "Turn an idea into a clear request and understand the submission fl
 
 ## Start with the outcome
 
-In **What’s on your mind?**, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.
+In **What would you like to accomplish?**, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.
 
 Instead of “summarize,” try:
 
@@ -13,21 +13,27 @@ Instead of “summarize,” try:
 
 Paste the relevant text into the goal. The current interface accepts text; it does not upload or fetch a document for you.
 
+## Make it comfortable
+
+Use the header’s **Color theme** button to choose **Light**, **Dark**, or **System**. Your choice is saved in this browser. System follows your device’s appearance preference. Choose an appearance in the popover; Escape closes it. On smaller screens, the theme button uses an icon and the menu button opens the navigation.
+
 ## Choose what matters most
 
-Select **Balanced**, **Best quality**, **Fastest**, or **Lowest cost**. You are expressing a priority, not selecting a specific model or setting a hard spending limit. Read [how preferences work](/using/preferences/) for the current behavior.
+Select **Balanced**, **Quality**, **Speed**, or **Cost**. You are expressing a priority, not selecting a specific model or setting a hard spending limit. Read [how preferences work](/using/preferences/) for the current behavior.
 
 ## Ask Mohalla
 
 Select **Ask Mohalla**. Submission is disabled while the run is in progress. A new submission clears the previous result, and your goal remains available if something fails.
 
-Starter cards below the composer fill the goal field without submitting. Review or complete the suggested text before asking.
+Prompt shortcuts in the composer and starter cards below it fill the goal field without submitting. Review or complete the suggested text before asking.
 
 ## Read and check the outcome
 
 The answer appears under the result area. Use **Copy answer** to copy the text. Expand **Behind the answer** to inspect what was selected and why.
 
 Check the result yourself, especially when details matter. The current evaluation step does not independently verify correctness. If the result is labeled **Demo response**, it came from the mock adapter, not a live model.
+
+Choose **New goal** to clear the current answer and start with an empty composer. Copy anything you want to keep first.
 
 ## Improve the next request
 
