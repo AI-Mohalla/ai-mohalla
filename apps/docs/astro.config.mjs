@@ -1,7 +1,9 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { docsBase } from './scripts/docs-base.mjs';
 
 export default defineConfig({
+  base: docsBase,
   site: process.env.PUBLIC_DOCS_URL || 'http://localhost:4321',
   integrations: [
     starlight({

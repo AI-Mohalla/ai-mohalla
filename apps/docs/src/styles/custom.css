@@ -1,5 +1,6 @@
 :root {
   --sl-font: Arial, Helvetica, sans-serif;
+  --sl-nav-height: 6rem;
   --sl-font-mono: 'SFMono-Regular', Consolas, monospace;
   --sl-color-accent-low: #303e26;
   --sl-color-accent: #b1c993;
@@ -37,7 +38,7 @@
   --sl-color-bg-sidebar: #f8f5eb;
 }
 body { line-height: 1.75; }
-.site-title img { width: 190px; height: auto; max-height: 54px; }
+.site-title img { width: 190px; height: auto; max-height: none; }
 .site-title::after {
   content: 'DOCS';
   font: 600 0.75rem/1.4 var(--sl-font);

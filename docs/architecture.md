@@ -19,8 +19,10 @@ The [orchestration core plan](plans/01-orchestration-core.md) separates the targ
 | `apps/api/tests/` | Isolated backend and migration tests |
 | `apps/web/app/` | Next.js UI and shared styles |
 | `apps/web/public/brand/` | Logo assets and usage guidance |
-| `apps/docs/` | Independent Astro Starlight product documentation site, generated API reference and contract/link checks |
+| `apps/docs/` | Astro Starlight product documentation source, generated API reference and contract/link checks; bundled under the website’s `/docs` |
 | `infra/docker-compose.yml` | Optional local Postgres |
+
+The web app’s `scripts/run-with-docs.mjs` builds the docs with a `/docs/` base and copies the static output into ignored `public/docs` before development or production builds. `app/docs/[[...path]]/route.ts` serves document index pages and documentation 404s; Next.js serves the static assets. No docs server is required at runtime. The docs app can still run independently for authoring.
 
 The web app owns presentation and calls the API through the `/backend/*` rewrite in `apps/web/next.config.ts`. Capability routing belongs in backend orchestration. Provider-specific HTTP details stay in adapters. Clients and API share the HTTP/OpenAPI contract rather than a runtime package.
 

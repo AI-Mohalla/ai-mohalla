@@ -48,8 +48,8 @@ export default function HomePage() {
   return <div className="site-shell">
     <a className="skip-link" href="#workspace">Skip to workspace</a>
     <header className="navigation">
-      <a className="brand" href="#" aria-label="AI Mohalla home"><img className="brand-logo" src="/brand/ai-mohalla-43-logo-kit/svg/lockup-horizontal-charcoal.svg" alt="ai mohalla" width={200} height={54} /><span className="beta">BETA</span></a>
-      <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#possibilities">Explore possibilities</a></nav>
+      <a className="brand" href="#" aria-label="AI Mohalla home"><img className="brand-logo" src="/brand/ai-mohalla-43-option-05-logo-kit/svg/lockup-horizontal-charcoal.svg" alt="ai mohalla" width={200} height={70} /><span className="beta">BETA</span></a>
+      <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#possibilities">Explore possibilities</a><a className="docs-link" href="/docs/">Docs</a></nav>
       <button className="pill dark nav-cta" onClick={() => start()}>Enter the mohalla <span className="arrow">↗</span></button>
     </header>
     <main>
@@ -84,6 +84,6 @@ export default function HomePage() {
       <section id="how-it-works" className="how-section section-width"><div className="how-intro"><span className="eyebrow">THOUGHTFUL BY DESIGN</span><h2>A world of AI.<br /><em>One simple beginning.</em></h2><p>The best tool is the one you don’t have to spend all day looking for.</p><a href="#workspace">Find your starting point <span>↗</span></a></div><div className="steps">{[{ title: "Tell us where you want to go.", text: "An idea to understand, a first draft, a tricky bit of code. Start with the outcome you have in mind." }, { title: "Set your priorities.", text: "More depth? Less waiting? Lower cost? Choose what matters, and Mohalla selects a suitable capability." }, { title: "Get an answer. See the why.", text: "Your result comes with a look behind the scenes: what ran, why it was chosen, and how long it took." }].map((item, i) => <div className="step" key={item.title}><span>0{i + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></div>)}</div></section>
       <section className="closing section-width"><span className="closing-star" aria-hidden="true">✳</span><div><h2>Big ideas feel at home here.</h2><p>Less choosing models. More moving things forward.</p></div><button className="pill dark" onClick={() => start()}>Bring your next idea <span className="arrow">↗</span></button></section>
     </main>
-    <footer className="section-width"><a className="brand" href="#" aria-label="AI Mohalla home"><img className="brand-logo" src="/brand/ai-mohalla-43-logo-kit/svg/lockup-horizontal-charcoal.svg" alt="ai mohalla" width={180} height={49} /></a><span>A neighborhood of possibility.</span><span>Made for curious minds. © {new Date().getFullYear()}</span></footer>
+    <footer className="section-width"><a className="brand" href="#" aria-label="AI Mohalla home"><img className="brand-logo" src="/brand/ai-mohalla-43-option-05-logo-kit/svg/lockup-horizontal-charcoal.svg" alt="ai mohalla" width={180} height={63} /></a><span>A neighborhood of possibility.</span><span>Made for curious minds. © {new Date().getFullYear()}</span></footer>
   </div>;
 }

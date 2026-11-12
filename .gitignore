@@ -44,3 +44,7 @@ apps/docs/.sites-runtime/
 # Test / coverage
 .coverage
 htmlcov/
+
+# Generated documentation bundled by the web app
+apps/web/public/docs/
+apps/web/public/.docs-stage-*/
