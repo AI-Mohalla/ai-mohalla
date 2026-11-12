@@ -1,7 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { docsBase } from './docs-base.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 async function walk(path) {
@@ -14,17 +13,12 @@ const files = (await walk(root)).filter(path => extname(path) === '.html');
 const html = new Map(await Promise.all(files.map(async path => [path, await readFile(path, 'utf8')])));
 const errors = [];
 for (const [file, content] of html) {
-  const pathname = docsBase + file.slice(root.length + 1).replace(/index\.html$/, '');
+  const pathname = file.slice(root.length).replace(/index\.html$/, '');
   for (const [, raw] of content.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
     const value = decode(raw);
     if (/^(?:https?:|mailto:|tel:|data:|javascript:|\/\/)/.test(value)) continue;
     const url = new URL(value, `https://docs.invalid${pathname}`);
-    const pathnameInBuild = decodeURIComponent(url.pathname).slice(docsBase.length - 1);
-    if (docsBase !== '/' && !url.pathname.startsWith(docsBase)) {
-      errors.push(`${file.slice(root.length)} → ${value} (outside documentation base)`);
-      continue;
-    }
-    let target = resolve(root, '.' + pathnameInBuild);
+    let target = resolve(root, '.' + decodeURIComponent(url.pathname));
     try {
       if ((await stat(target)).isDirectory()) target = resolve(target, 'index.html');
       await stat(target);

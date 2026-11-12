@@ -24,7 +24,7 @@ Keep durable context and the rationale for significant decisions. Retain useful 
 
 ## Product documentation website
 
-The product documentation website is implemented under `apps/docs` using Astro Starlight. Its Markdown/MDX guides, search and generated API reference build to a static site served at `/docs` by the main website. The docs app also supports standalone authoring. Source remains in this repository so a product change and its public guide can be reviewed together. A separate repo such as `ai-mohalla-docs` can follow if ownership, access or releases become independent. No hosting or extra repository is configured.
+The product documentation website is implemented under `apps/docs` using Astro Starlight. Its Markdown/MDX guides, search and generated API reference build to a standalone static site. Source remains in this repository so a product change and its public guide can be reviewed together. A separate repo such as `ai-mohalla-docs` can follow if ownership, access or releases become independent. No hosting or extra repository is configured.
 
 Public navigation should serve both audiences:
 

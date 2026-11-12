@@ -216,8 +216,7 @@ footer .brand-logo { width: 180px; }
   .workspace { padding-top: 75px; }
 }
 @media (max-width: 850px) {
-  .navigation nav { display: flex; margin-left: auto; }
-  .navigation nav a:not(.docs-link) { display: none; }
+  .navigation nav { display: none; }
   .example-grid { grid-template-columns: 1fr; }
   .example-top { margin-bottom: 14px; }
   .how-section { grid-template-columns: 1fr; gap: 40px; }
@@ -290,9 +289,4 @@ footer .brand-logo { width: 180px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; }
-}
-
-@media (max-width: 600px) {
-  .navigation { flex-wrap: wrap; }
-  .navigation .nav-cta { margin-left: auto; }
 }

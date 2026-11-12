@@ -27,11 +27,10 @@ In a second terminal, also starting from the repository root:
 ```bash
 cd apps/web
 pnpm install --frozen-lockfile
-pnpm --dir ../docs install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://localhost:3000. The **Docs** navigation link opens the public guides at `/docs` on the same server. `pnpm dev` and `pnpm build` prepare a static documentation snapshot automatically; restart the web command after editing guides. The UI proxies `/backend/*` to the API on port 8000.
+Open http://localhost:3000. The UI proxies `/backend/*` to the API on port 8000.
 
 In development, the API also creates tables on startup if they are missing, then seeds two capabilities (`Mohalla Fast`, `Mohalla Strong`). Production startup does neither. Cost vs quality preferences should select different capabilities. Apply migrations before the first startup of a new database. Startup table creation is a development convenience and does not record an Alembic revision; do not run the initial migration over tables already created this way. Keep any existing database and review its schema before adopting migration tracking.
 
@@ -78,6 +77,12 @@ Register metadata in the `capabilities` table (or extend the seed in `apps/api/a
 
 ## Product documentation site
 
-The public guides for regular users and API consumers live in `apps/docs`, separate from contributor documentation in `docs/`. The website serves them at `/docs`; no separate documentation server is needed. Install both apps' dependencies during setup, then use `pnpm dev` or `pnpm build` from `apps/web`. The web command builds and checks the guides, copies the generated site into ignored `apps/web/public/docs`, and starts/builds Next.js. This requires Node.js 22.23.4 or later. Documentation edits appear after restarting the web command.
+The public guides for regular users and API consumers live in `apps/docs`, separate from contributor documentation in `docs/`. The site runs independently of the product:
 
-For focused documentation authoring, `pnpm dev` in `apps/docs` still runs an optional standalone server on http://localhost:4321. Use `pnpm check` and `pnpm build` there to validate it. For API changes, run `pnpm api:generate` and `pnpm api:check` after installing backend dependencies. See the [docs app README](apps/docs/README.md) for authoring and deployment instructions. No hosted documentation URL is configured yet.
+```bash
+cd apps/docs
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open http://localhost:4321. This app requires Node.js 22.23.4 or later. Use `pnpm check` and `pnpm build` to validate it; `pnpm preview` serves the built site with search. For API changes, run `pnpm api:generate` and `pnpm api:check` after installing backend dependencies. See the [docs app README](apps/docs/README.md) for authoring and deployment instructions. No hosted documentation URL is configured yet.

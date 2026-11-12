@@ -49,7 +49,7 @@ export default function HomePage() {
     <a className="skip-link" href="#workspace">Skip to workspace</a>
     <header className="navigation">
       <a className="brand" href="#" aria-label="AI Mohalla home"><img className="brand-logo" src="/brand/ai-mohalla-43-option-05-logo-kit/svg/lockup-horizontal-charcoal.svg" alt="ai mohalla" width={200} height={70} /><span className="beta">BETA</span></a>
-      <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#possibilities">Explore possibilities</a><a className="docs-link" href="/docs/">Docs</a></nav>
+      <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#possibilities">Explore possibilities</a></nav>
       <button className="pill dark nav-cta" onClick={() => start()}>Enter the mohalla <span className="arrow">↗</span></button>
     </header>
     <main>

@@ -9,7 +9,7 @@ Open the address given to you by the person running Mohalla, then follow [your f
 
 ## Run the local preview
 
-These steps are for someone setting up an instance. You need the AI Mohalla repository, Python 3.12 or later, uv, Node.js compatible with the web app, and pnpm. The guides open from **Docs** in the product navigation; you do not need to start a separate documentation server.
+These steps are for someone setting up an instance. You need the AI Mohalla repository, Python 3.12 or later, uv, Node.js compatible with the web app, and pnpm. The docs website is independent and does not need to run alongside the product.
 
 Start with SQLite and the mock provider. This keeps the first run independent of hosted services and paid model calls.
 
@@ -41,7 +41,6 @@ In a second terminal, also starting from the repository root:
 ```bash
 cd apps/web
 pnpm install --frozen-lockfile
-pnpm --dir ../docs install --frozen-lockfile
 pnpm dev
 ```
 
