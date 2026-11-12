@@ -3,7 +3,8 @@
 Adaptive AI orchestration: users ask for outcomes, not models.
 
 - Product context: [AI_Mohalla_Application_Context.md](AI_Mohalla_Application_Context.md)
-- Engineering notes: [docs/README.md](docs/README.md)
+- Contributor onboarding and development context: [docs/project-context.md](docs/project-context.md)
+- Contributor guides and public documentation plan: [docs/README.md](docs/README.md)
 
 ## Run the skeleton
 

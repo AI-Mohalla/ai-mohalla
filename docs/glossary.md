@@ -1,27 +1,24 @@
-# Glossary (product → code)
+# Product and code terminology
 
-Terms follow [AI_Mohalla_Application_Context.md](../AI_Mohalla_Application_Context.md). Code should use these names unless a standard library forces otherwise.
+Use these terms consistently in implementation, contributor docs and the future public documentation site. The [product context](../AI_Mohalla_Application_Context.md) defines the wider vision.
 
-| Product term | Meaning | Intended code name |
+| Term | Meaning | Current code or status |
 | --- | --- | --- |
-| User goal | Outcome the user wants | `UserGoal` / `goal: str` |
-| Preference | Quality, speed, cost, or balanced | `Preference` |
-| AI capability | Any AI-powered ability that can contribute to a task | `Capability` |
-| Model | An AI model that performs one or more tasks | Field on `Capability` (e.g. `model_id`) |
-| Agent | Capability that can pursue a longer objective | Later; not in skeleton |
-| Tool | External/specialized helper | Later; not in skeleton |
-| Provider | Organization or service that exposes capabilities | `provider_key` on `Capability` + adapter |
-| Orchestration | Selecting and coordinating capabilities | `apps/api/app/orchestration` |
-| Routing | Decision of which capability handles a task | `select` step |
-| Workflow | Sequence of activities for a broader objective | Later; skeleton is one step |
-| Task understanding | What the goal requires | `TaskUnderstanding` |
-| Run | One submitted goal through the pipeline | `Run` |
-| Trace | Useful transparency: what ran and why | `Trace` |
-| Capability registry | Catalog of available capabilities and traits | `registry` module |
-
-## Preference values
-
-- `quality`
-- `speed`
-- `cost`
-- `balanced`
+| Goal | Outcome requested by a user | `RunCreate.goal`, `Run.goal` |
+| Preference | Priority among quality, speed, cost and balance | `Preference`: `quality`, `speed`, `cost`, `balanced` |
+| Capability | A cataloged ability that may handle a task | `Capability`, persisted as `CapabilityRow` |
+| Model | Concrete model selected by a capability entry | `Capability.model_id` |
+| Provider | Service implementation used to execute a capability | `provider_key`, `ProviderAdapter` and adapter factory |
+| Registry | Available capability metadata and lookup | `app/registry/catalog.py` |
+| Task understanding | Classification of what the goal requires | `TaskUnderstanding`, `TaskType` |
+| Routing / selection | Choosing a capability for a goal and preference | `select_capability()` |
+| Orchestration | Coordination of understanding, selection, execution, evaluation and recording | `Orchestrator`; currently one capability per run |
+| Run | One submitted goal and its execution outcome | `Run`, persisted as `RunRow` |
+| Trace | Explanation of selection and execution | `Trace`; flattened into the run database row |
+| Evaluation | Assessing whether a result is acceptable | `evaluate_result()` is currently a pass-through stub |
+| Fallback | Trying another capability after a failure | Planned; `fallback_used` remains false |
+| Agent | Capability pursuing an objective through multiple actions | Product vision; not implemented |
+| Tool | External or specialized operation contributing to a goal | Product vision; not implemented |
+| Workflow | Multiple coordinated steps toward an outcome | Planned; current orchestration has one execution step |
+| Contributor | Developer changing the AI Mohalla codebase | Audience for this engineering documentation |
+| Platform developer | Developer consuming AI Mohalla's public API | Audience for the public product documentation |

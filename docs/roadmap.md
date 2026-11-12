@@ -1,20 +1,21 @@
-# Roadmap (after the skeleton)
+# Scope and roadmap
 
-Do not start these until the user-goal loop works and the registry/adapter boundaries are real.
+## Implemented
 
-| Order | Module | Why it waits |
-| --- | --- | --- |
-| 1 | Auth / users | Production identity; not needed to prove routing |
-| 2 | Second provider + fallback | Reliability after a single route works |
-| 3 | Evaluation experiments | Research slice on recorded runs/traces |
-| 4 | Tools, agents, multi-step workflows | Core product later; explodes skeleton scope |
-| 5 | Developer API keys / capability API | Second user group after the consumer loop |
-| 6 | Production hardening | Rate limits, billing, CI, secrets, observability stack, deploy |
+A user submits a goal and a quality/speed/cost/balanced preference. Heuristic routing selects one capability from the registry, executes through a mock or OpenAI-compatible adapter, and saves the result with an explanatory trace. The web UI provides starter prompts, readable results and run details. Evaluation is a pass-through stub.
 
-## Skeleton vs later
+## Future work
 
-The skeleton may leave an `auth` package as a boundary comment. Prefer documenting later modules here over empty packages that do nothing.
+These are planning areas, not implemented features or release commitments.
 
-## North star (unchanged)
+| Area | Intended outcome |
+| --- | --- |
+| Identity and access | Users, ownership of runs and API authentication |
+| Additional providers and fallback | A second provider and explicit recovery behavior |
+| Evaluation experiments | Compare recorded outcomes across quality, cost and latency |
+| Tools, agents and workflows | Coordinate multiple steps or capabilities |
+| Developer platform | API keys and broader capability access |
+| Production readiness | Rate limits, usage/billing, CI, monitoring and deployment |
+| User documentation site | Guides for regular users and platform API consumers, plus a versioned API reference; see the [documentation policy](README.md#product-documentation-website) |
 
-Users ask for outcomes, not models. New capabilities should join the registry without forcing users to relearn the product.
+Keep future work aligned with the [product context](../AI_Mohalla_Application_Context.md): users ask for outcomes, not models. Choose the next slice explicitly before expanding scope.

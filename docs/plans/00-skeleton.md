@@ -1,62 +1,33 @@
-# Plan 00 — Skeleton (user-goal loop)
+# Plan 00 — Initial goal-to-answer slice
 
-## Status
+## Status and purpose
 
-Skeleton code is in `apps/api` and `apps/web`. See the root README to run it.
+The initial slice is implemented in `apps/api` and `apps/web`. Preserve this plan as the development scope and acceptance reference. The [architecture guide](../architecture.md) describes the current implementation; the [roadmap](../roadmap.md) tracks later work.
 
 ## Goal
 
-Prove the product north star with the smallest working loop:
+Prove the product principle with the smallest useful loop: a user submits a goal and preference; the backend selects a registered capability, executes it, persists the outcome and returns an answer with useful transparency.
 
-A user submits a **goal** and a **preference**. The platform **selects a capability** from a registry, **executes** it, and returns an answer plus **useful transparency**.
+## Acceptance criteria
 
-Users ask for outcomes, not models. Routing must not live in the UI.
+- A user can submit a goal with Quality, Speed, Cost or Balanced priority.
+- Routing happens in the backend using registry metadata. The web app does not choose a model.
+- Cost and Quality select different seeded capabilities.
+- Results include a trace identifying the capability, selection reason, provider, latency and relative cost tier.
+- New capabilities/providers can be integrated without changing the public goal/preference contract.
+- Invalid input is rejected; provider failures produce understandable failed runs; database write failures do not appear as saved successes.
+- Mock mode and isolated tests allow development without hosted database credentials or paid model calls.
 
-## Success for this slice
+## Implementation boundaries
 
-- User can type a goal, pick Quality / Speed / Cost / Balanced, and get one answer.
-- Capability is chosen from a **registry**, not hardcoded in the web app.
-- Response includes a **trace** (what ran, why, latency, cost tier).
-- A new capability or provider can be added without changing the HTTP or UI contract.
+The loop is heuristic task understanding → metadata scoring → one provider call → pass-through evaluation → persistence and delivery. The two seed entries are Mohalla Fast and Mohalla Strong, using models configured by `MOHALLA_FAST_MODEL` and `MOHALLA_STRONG_MODEL`.
 
-## Non-goals
+The minimal HTTP surface is `GET /health`, `GET /v1/capabilities` and `POST /v1/runs`. Backend code uses FastAPI, Pydantic, SQLAlchemy and Alembic. The UI uses Next.js and TypeScript. SQLite supports local development and tests; Postgres is supported for hosted/shared use.
 
-- Auth and user accounts
-- Multi-step workflows, agents, or tools
-- Real evaluation, fallbacks, or multi-provider failover
-- Developer marketplace / API keys
-- Production hardening (rate limits, billing, CI, deploy)
+Authentication, user accounts, developer API keys, real evaluation, fallback, multiple providers, tools/agents, multi-step workflows, billing and production deployment are separate slices.
 
-## Stack (locked)
+## Verification and limits
 
-- API: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, `uv`
-- Web: Next.js App Router, TypeScript
-- DB: Supabase Postgres (SQLAlchemy + Alembic). Tests use in-memory SQLite. `infra/docker-compose.yml` is an optional local Postgres fallback.
-- First real provider: OpenAI-compatible chat completions (`OPENAI_API_KEY`, `MOHALLA_FAST_MODEL`, `MOHALLA_STRONG_MODEL`)
-- One mock provider for tests
+Use the root README's test/build commands. The backend suite covers preference selection, validation, persistence, provider errors, URL configuration and migration round trips. Manually verify the web form, error feedback and trace at desktop and mobile sizes after UI changes.
 
-## Orchestration in this slice
-
-Single-capability routing only:
-
-1. **Understand** — heuristic task type (not a second LLM).
-2. **Select** — score registry entries by task fit and preference weights.
-3. **Execute** — provider adapter, with timeout and clean errors.
-4. **Evaluate** — no-op stub that accepts the result (interface for later research).
-5. **Deliver** — output + trace.
-
-Seed **two** capabilities (same adapter family, different cost/quality/latency metadata) so preference actually changes routing.
-
-## HTTP (minimal)
-
-- `GET /health`
-- `GET /v1/capabilities`
-- `POST /v1/runs` — `{ goal, preference }` → `{ run_id, output, trace }`
-
-No auth. Persist runs so history and evaluation can attach later.
-
-## Verification
-
-- Unit tests with mock provider: cost-first vs quality-first pick different seeded capabilities.
-- Manual: submit a goal in the UI; transparency panel shows selection.
-- Error path: API down surfaces a clear message.
+Mock success does not verify a live model or hosted database. Static capability tiers do not establish real quality/cost/latency improvements. Treat those as later evaluation work.

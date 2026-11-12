@@ -1,33 +1,29 @@
-# UI design direction
+# UI design and interaction conventions
 
-The interface takes the reference's warm cream canvas, mixed serif/sans typography, curved card arrangement, rounded controls, and generous spacing into AI Mohalla's own neighborhood metaphor.
+This is contributor guidance for evolving the product UI. It is separate from public instructions about using the product.
 
-## Visual language
+## Visual identity
 
-Brand assets come from the supplied `apps/web/public/brand/ai-mohalla-05f/` package. Header and footer use the primary SVG lockup with its original proportions. Metadata references the kit's favicon, SVG/PNG browser icons, and 180px Apple touch icon.
+Preserve the warm cream canvas, charcoal text, olive accents, restrained peach/lavender/yellow surfaces and neighborhood-inspired capability illustrations. System sans-serif supports readable content and controls; Georgia italic provides editorial emphasis.
 
-- Cream `#fffaf1`, charcoal `#242720`, muted olive, peach, lavender and warm yellow.
-- System sans-serif for controls and readable content; Georgia italic for editorial emphasis.
-- Five decorative capability houses use CSS illustrations rather than external image dependencies.
-- A centered page flows from introduction to the working goal composer, starting prompts, a three-step explanation, and a final workspace shortcut.
+Use the supplied assets in `apps/web/public/brand/ai-mohalla-05f/` and follow that package's README. Keep logo proportions and clear space intact. Header/footer use the primary lockup; metadata uses the supplied browser and Apple touch icons.
 
-## Readability
+## Readability and access
 
-- Body text is 16px, with 18px introductory copy and 17px desktop answer text. Mobile body and answer text stay at 16px.
-- Controls and supporting text use 14px; compact section labels and tags use 12px. Shared rem-based size variables keep these consistent.
-- Secondary text uses a darker olive for clearer contrast against cream and pastel surfaces. Selected preferences use a dark filled state with light text.
-- Preference controls are at least 46px tall on desktop and 48px on mobile; primary actions are at least 50px tall. Copy and error-recovery actions have 44px minimum targets.
-- Layouts wrap or stack before enlarged text becomes crowded. Mobile sizes do not reduce the text scale. Decorative capability cards retain readable captions rather than shrinking their labels.
-- Verified in the browser at 1280px, 390px and 320px widths; checked mobile control dimensions and the absence of horizontal document overflow. Production build passed using an isolated copy of the frontend.
+Typography variables in `apps/web/app/globals.css` keep body copy at 16–18px, supporting text/controls at 14px and compact labels at 12px. Keep secondary text legible against pastel surfaces. Do not shrink text on mobile to make content fit; wrap or stack layouts instead.
 
-## Core interaction
+Preference buttons have a distinct selected state and are at least 46px tall on desktop and 48px on mobile. Main actions are about 50px tall; copy/recovery actions have 44px minimum targets. Maintain keyboard focus, field labels, a skip link, live status feedback and reduced-motion support.
 
-The composer remains the primary task. Users describe a goal, choose a quality/speed/cost preference, and submit through the existing backend contract. Preferences describe priorities; the backend still owns capability selection.
+## Goal interaction
 
-Starter cards fill and focus the goal field without automatically sending a request. Submission clears stale output and disables duplicate submissions. Responses include copy support, an explicit demo indicator for mock output, and expandable routing details. Errors retain the entered goal so users can recover.
+- Keep the goal composer as the main task. Users choose priorities; the backend chooses the capability.
+- Starter cards fill and focus the composer without submitting automatically.
+- Reject empty goals, show the length limit and prevent duplicate submissions while loading.
+- Clear stale results for a new submission while preserving the user's goal for error recovery.
+- Distinguish loading, connection/validation errors and a completed failed run.
+- Clearly label mock output as a demo. Provide copy support and expandable selection/execution details.
+- Describe cost as a relative tier, not a bill. Do not imply fallback, evaluation or workflows ran when they did not.
 
-Mobile uses a two-column preference grid, stacked example cards and full-width submission controls. Keyboard focus, a skip link, field labels, preference pressed states, live feedback and reduced-motion support are included.
+## Review after changes
 
-## Development
-
-No UI library, font service or asset service was added. `NEXT_DIST_DIR` can override the default `.next` output directory for isolated preview builds while a development server is running. Use the same value for build and start. Preview artifacts remain under the ignored `.next` directory.
+Build the frontend, then check desktop, tablet and narrow mobile layouts for overflow, clipped labels and cramped controls. Exercise starter prompts, all preference states, loading/errors, copy and trace expansion. A successful build alone does not verify those interactions.
