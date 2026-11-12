@@ -6,11 +6,11 @@ A user submits a goal and a quality/speed/cost/balanced preference. Heuristic ro
 
 An independent product documentation site in `apps/docs` covers regular users and API developers, with search, guides and a generated API reference. Contributor guides stay in `docs/`. The documentation site is not yet hosted.
 
-The first routing-foundation step now filters task-incompatible/unavailable candidates and produces a versioned, deterministic decision with per-candidate scores and rejection reasons. The existing HTTP contract is preserved; full routing decisions are not persisted yet.
+Routing Step 1 filters task-incompatible/unavailable candidates and produces versioned deterministic decisions. Contract Step 2A adds immutable request-scoped catalog snapshots, typed provider metadata and explicit mock/live runtime modes with production startup guards. The existing HTTP contract is preserved; full decisions, snapshots and usage/error metadata are not persisted yet.
 
 ## Active backend sequence
 
-Follow [Plan 01 — Orchestration core](plans/01-orchestration-core.md): routing foundation (implemented) → registry/provider contracts → durable admission and tenancy → bounded execution with a second provider → evaluation evidence → production release gates → permissioned workflows/tools. Each step has its own acceptance criteria; implementing one does not imply the later guarantees exist.
+Follow [Plan 01 — Orchestration core](plans/01-orchestration-core.md): routing foundation and contract/runtime foundation (1 and 2A implemented) → registry enrichment (2B) → durable admission and tenancy → bounded execution with a second provider → evaluation evidence → production release gates → permissioned workflows/tools. Each step has its own acceptance criteria; implementing one does not imply the later guarantees exist.
 
 ## Future work
 

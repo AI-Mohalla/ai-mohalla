@@ -7,7 +7,7 @@ A completed submission contains a run ID, status, answer text, an optional error
 
 ## The answer and demo indicator
 
-A successful live run contains the provider’s answer. **Demo response** means the mock adapter was used, usually because the backend has no provider API key configured. Mock output demonstrates routing and includes your submitted goal; it does not accomplish that goal using a live model.
+A successful live run contains the provider’s answer. **Demo response** means the mock adapter was used, because the instance is running with `PROVIDER_MODE=mock`. Mock output demonstrates routing and includes your submitted goal; it does not accomplish that goal using a live model.
 
 Copying an answer copies its text, not the entire trace.
 

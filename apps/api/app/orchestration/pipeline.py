@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.domain.models import Preference, Run, RunStatus, Trace
+from app.domain.registry import build_registry_snapshot
 from app.orchestration.evaluate import evaluate_result
 from app.orchestration.select import NoAvailableCapabilitiesError, select_capability
 from app.orchestration.understand import understand_task
@@ -29,7 +30,11 @@ class Orchestrator:
         try:
             understanding = understand_task(goal)
             capabilities = await asyncio.to_thread(capabilities_from_rows, self.session)
-            capability, reason = select_capability(capabilities, preference, understanding)
+            snapshot = build_registry_snapshot(capabilities)
+            capability, reason = select_capability(
+                list(snapshot.capabilities), preference, understanding,
+                registry_revision=snapshot.revision,
+            )
             provider_key = capability.provider_key
             adapter = get_adapter(provider_key)
             provider_key = adapter.key

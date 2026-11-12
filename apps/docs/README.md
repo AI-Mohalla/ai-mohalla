@@ -45,7 +45,7 @@ pnpm check
 pnpm build
 ```
 
-Generation imports the API without starting its lifespan, forces an in-memory database URL and blank provider key in the generator process, and makes no database/model requests. No running service or real credentials are required. Set `MOHALLA_PYTHON` to an absolute Python executable path if the backend environment is not at `apps/api/.venv`.
+Generation imports the API without starting its lifespan, forces development/mock mode, an in-memory database URL and a blank provider key in the generator process, and makes no database/model requests. No running service or real credentials are required. Set `MOHALLA_PYTHON` to an absolute Python executable path if the backend environment is not at `apps/api/.venv`.
 
 Commit both generated files with API changes. `api:check` fails when they drift from the current backend. Ordinary docs installs/builds use the committed files and do not require Python. Runtime errors not declared by OpenAPI are explained in the error guide and called out in the generated reference.
 

@@ -12,9 +12,11 @@ The research direction is how to select and coordinate heterogeneous capabilitie
 
 The application is a development skeleton with one selected capability per request, a persistent run and an explanatory trace. The Next.js client submits goals to a FastAPI service. Python >=3.12, Pydantic, SQLAlchemy, Alembic and uv form the backend; the frontend uses Next.js 15, React 19, TypeScript and pnpm. Lockfiles record concrete dependency versions.
 
-Task classification is keyword-based. Routing scores registry metadata, the provider executes once, and evaluation accepts the output unchanged. A blank `OPENAI_API_KEY` selects a clearly labeled mock response; it is useful for local development but is not a real model result.
+Task classification is keyword-based. Routing scores registry metadata, the provider executes once, and evaluation accepts the output unchanged. Explicit `PROVIDER_MODE=mock` (the default) selects demo output even if a key exists. `live` requires configured credentials and never falls back to mock.
 
 The first [orchestration core slice](plans/01-orchestration-core.md) adds a pure versioned routing decision: availability/task eligibility, normalized weighted score components, ranked IDs and deterministic ties. The full decision is not persisted yet; the current run trace saves its public explanation. This foundation does not make the service production-ready or establish an optimal routing policy.
+
+Step 2A adds immutable digest-validated catalog snapshots and typed internal provider usage/error metadata. Production configuration fails closed on mock/missing credentials, requires Postgres/HTTPS and a valid catalog, and performs no automatic schema creation/seeding. The full Step 2 is not complete: modality/context/config filtering before ranking, pricing freshness, measured evidence and historical storage remain Step 2B or later.
 
 The two seeded catalog entries, Mohalla Fast and Mohalla Strong, have different metadata and configurable models. Quality selects Strong; speed, cost and balanced select Fast with the current seeds. These are static tiers, not benchmarked quality, measured price or service-level guarantees.
 
@@ -23,7 +25,7 @@ Auth, run ownership/history APIs, a second provider, real fallback, measured eva
 ## Reading and first-run path
 
 1. Read the product context, then this guide to distinguish the vision from implemented behavior.
-2. Follow the root README from a fresh database. Apply migrations before starting the API. Use local SQLite and a blank `OPENAI_API_KEY` first so onboarding does not depend on hosted credentials.
+2. Follow the root README from a fresh database. Apply migrations before starting the API. Use `APP_ENV=development`, `PROVIDER_MODE=mock` and SQLite first so onboarding does not depend on hosted credentials.
 3. Submit the same goal with Cost and Quality and inspect the selected capability and trace. Mock mode should choose different catalog entries without making model calls.
 4. Read the architecture guide and trace `page.tsx` → API router/schema → orchestration pipeline → registry/provider → persistence. The code map there gives exact locations.
 5. Run the backend suite and frontend build using the README commands before modifying behavior. Backend tests force in-memory SQLite and mock credentials.
@@ -41,7 +43,7 @@ Auth, run ownership/history APIs, a second provider, real fallback, measured eva
 | One execution step; pass-through evaluation | Keep the initial slice bounded. Fallback, retries and multi-step workflows require explicit design and tests. |
 | OpenAPI is the API contract | Public developer documentation should reflect the running schema rather than a second manually maintained definition. |
 
-When a decision changes, update its rationale and affected guides in the same PR. Preserve significant decisions and implementation plans for future reference; remove disposable review output and repeated explanations. The active [orchestration plan](plans/01-orchestration-core.md) defines proposed durable admission, recovery, spending, evaluation and production release gates; only its first routing-foundation step is currently implemented.
+When a decision changes, update its rationale and affected guides in the same PR. Preserve significant decisions and implementation plans for future reference; remove disposable review output and repeated explanations. The active [orchestration plan](plans/01-orchestration-core.md) defines proposed durable admission, recovery, spending, evaluation and production release gates; Steps 1 and 2A are implemented, not the remaining production guarantees.
 
 ## Development cautions
 

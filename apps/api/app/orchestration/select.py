@@ -56,6 +56,7 @@ def route_capabilities(
     capabilities: list[Capability],
     preference: Preference,
     understanding: TaskUnderstanding,
+    *, registry_revision: str | None = None,
 ) -> RoutingDecision:
     """Pure, deterministic baseline: filter, score and explain every candidate.
 
@@ -91,6 +92,7 @@ def route_capabilities(
         )
     return RoutingDecision(
         policy_version=POLICY_VERSION,
+        registry_revision=registry_revision,
         task_type=understanding.task_type,
         preference=preference,
         selected_capability_id=selected.capability_id if selected else None,
@@ -104,9 +106,10 @@ def select_capability(
     capabilities: list[Capability],
     preference: Preference,
     understanding: TaskUnderstanding,
+    *, registry_revision: str | None = None,
 ) -> tuple[Capability, str]:
     """Compatibility boundary used by the existing single-attempt pipeline."""
-    decision = route_capabilities(capabilities, preference, understanding)
+    decision = route_capabilities(capabilities, preference, understanding, registry_revision=registry_revision)
     if decision.selected_capability_id is None:
         raise NoAvailableCapabilitiesError(decision.explanation)
     chosen = next(item for item in capabilities if item.id == decision.selected_capability_id)

@@ -4,6 +4,8 @@ from collections.abc import Generator
 # Set these before importing application modules. Tests must never use local secrets.
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["OPENAI_API_KEY"] = ""
+os.environ["APP_ENV"] = "development"
+os.environ["PROVIDER_MODE"] = "mock"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +19,8 @@ from app.persistence.database import get_session
 @pytest.fixture(autouse=True)
 def mock_provider_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "openai_api_key", "")
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "provider_mode", "mock")
 
 
 @pytest.fixture()

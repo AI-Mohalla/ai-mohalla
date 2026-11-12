@@ -9,6 +9,8 @@ DOCS_ROOT = Path(__file__).resolve().parents[1]
 API_ROOT = DOCS_ROOT.parent / 'api'
 os.environ['DATABASE_URL'] = 'sqlite+pysqlite:///:memory:'
 os.environ['OPENAI_API_KEY'] = ''
+os.environ['APP_ENV'] = 'development'
+os.environ['PROVIDER_MODE'] = 'mock'
 sys.path.insert(0, str(API_ROOT))
 
 from app.main import app  # noqa: E402

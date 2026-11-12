@@ -149,3 +149,14 @@ def test_unsupported_catalog_never_calls_provider(client: TestClient, monkeypatc
     assert body["trace"] is None
     with persistence.SessionLocal() as session:
         assert session.get(RunRow, body["run_id"]).status == "failed"
+
+
+def test_missing_live_credentials_never_return_mock_success(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import settings
+    monkeypatch.setattr(settings, "provider_mode", "live")
+    response = client.post("/v1/runs", json={"goal": "Explain orchestration"})
+    body = response.json()
+    assert response.status_code == 200
+    assert body["status"] == "failed"
+    assert body["output"] == ""
+    assert body["trace"]["provider_key"] == "openai_compatible"

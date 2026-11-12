@@ -20,6 +20,8 @@ From the repository root, in one terminal:
 ```bash
 cd apps/api
 uv sync --locked --group dev
+export APP_ENV=development
+export PROVIDER_MODE=mock
 export DATABASE_URL=sqlite+pysqlite:///./mohalla.db
 export OPENAI_API_KEY=""
 uv run alembic upgrade head
@@ -52,6 +54,6 @@ In mock mode, you receive a labeled demo response rather than an AI-generated an
 
 ## Connect a real model later
 
-The instance operator can configure `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `MOHALLA_FAST_MODEL`, and `MOHALLA_STRONG_MODEL` on the backend. Real calls may incur provider charges. Keep provider keys out of browser code and request examples.
+The instance operator must set `PROVIDER_MODE=live` and configure `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `MOHALLA_FAST_MODEL`, and `MOHALLA_STRONG_MODEL` on the backend. A key alone does not enable live calls. Live mode refuses missing credentials instead of substituting demo output. Real calls may incur provider charges. Keep provider keys out of browser code and request examples.
 
 Existing capability rows do not change automatically when model settings change. [Troubleshooting](/help/troubleshooting/) explains this and common startup errors.

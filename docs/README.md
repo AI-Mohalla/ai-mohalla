@@ -17,7 +17,7 @@ The [application context](../AI_Mohalla_Application_Context.md) remains the prod
 4. [Glossary](glossary.md): consistent product/code names and the distinction between contributors and API consumers.
 5. [UI design](ui-design.md): branding, readability and interaction conventions.
 6. [Initial slice plan](plans/00-skeleton.md): preserved scope and acceptance criteria for the foundation.
-7. [Orchestration core plan](plans/01-orchestration-core.md): product intent, target backend pipelines, production gates and phased implementation; Step 1 is implemented.
+7. [Orchestration core plan](plans/01-orchestration-core.md): product intent, target backend pipelines, production gates and phased implementation; Steps 1 and 2A are implemented.
 8. [Roadmap](roadmap.md): implemented scope and future development areas.
 
 Keep durable context and the rationale for significant decisions. Retain useful implementation plans as references and mark their status. Update affected guides with code changes; do not replace developer context with Git history alone. Remove duplicate explanations, temporary audit/review output and disposable screenshots. Test/build results should be freshly checked rather than treated as permanent guarantees in onboarding docs.

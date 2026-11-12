@@ -17,7 +17,7 @@ Do not guess a pooler hostname or remove the project reference from the username
 
 ## I only see a demo response
 
-An empty backend `OPENAI_API_KEY` uses the mock adapter. The interface labels the result as a demo. To use a live model, ask the instance operator to configure backend credentials and suitable model IDs. Never paste provider keys into a goal or browser-side integration.
+The default `PROVIDER_MODE=mock` intentionally uses the mock adapter even if a key exists. The interface labels the result as a demo. To use a live model, ask the instance operator to set `PROVIDER_MODE=live`, configure backend credentials and suitable model IDs, then restart. Live mode refuses missing credentials; it does not fall back to mock. Never paste provider keys into a goal or browser-side integration.
 
 ## The selected model did not change after configuration
 
@@ -38,3 +38,9 @@ For a custom browser integration calling the API directly, the operator must inc
 ## What to share when reporting an issue
 
 Include the operation, HTTP status or displayed message, whether you were in mock mode, and the run ID if one was returned. The API also returns an `x-request-id` header. Remove provider keys, database URLs, private goal content and other sensitive data before sharing logs.
+
+## The backend rejects its runtime configuration
+
+`PROVIDER_MODE=live` requires configured credentials and never substitutes mock output. `APP_ENV=production` additionally rejects mock execution, SQLite, non-HTTPS provider URLs and an unprovisioned or invalid catalog. The operator must explicitly migrate and provision the database; production startup does not create tables or seed entries. These checks do not mean that all production release gates are complete.
+
+For a local demo, use `APP_ENV=development` and `PROVIDER_MODE=mock` as shown in the quickstart. Do not weaken the production configuration merely to hide a startup error.

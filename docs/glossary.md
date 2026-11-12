@@ -14,6 +14,9 @@ Use these terms consistently in implementation, contributor docs and the future 
 | Routing / selection | Choosing a capability for a goal and preference | `select_capability()` |
 | Routing decision | Versioned eligibility checks, ranked candidates and weighted score breakdown | Internal `RoutingDecision` from `route_capabilities()`; not yet stored as a full database record |
 | Eligibility | Whether a candidate satisfies the requirements currently enforced by the router | Availability and declared task support in `tier-routing-v1`; further constraints planned |
+| Registry snapshot | Immutable normalized catalog metadata used for one request | Internal `RegistrySnapshot` with verified content digest; configured tiers, not measured quality or persisted history |
+| Token usage | Counts reported by a provider | Internal `TokenUsage`; missing counts remain unknown; not yet exposed or stored in the run API |
+| Delivery state | Whether dispatch was prevented, a response arrived, or delivery is unknown | Internal provider error metadata; it does not grant retry permission or guarantee billing outcome |
 | Attempt | One dispatch to a provider within a run | Current pipeline makes one call; durable attempt records and bounded recovery are planned |
 | Orchestration | Coordination of understanding, selection, execution, evaluation and recording | `Orchestrator`; currently one capability per run |
 | Run | One submitted goal and its execution outcome | `Run`, persisted as `RunRow` |

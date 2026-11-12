@@ -9,7 +9,7 @@ Adaptive AI orchestration: users ask for outcomes, not models.
 
 ## Run the skeleton
 
-Copy [`.env.example`](.env.example) to `.env`. The default SQLite database works without a database service. To use **Supabase Postgres**, set `DATABASE_URL` to the connection URI from your project's Connect dialog. Leave `OPENAI_API_KEY` empty to use the mock provider. Local credentials are never included in the repository.
+Copy [`.env.example`](.env.example) to `.env`. The defaults `APP_ENV=development` and `PROVIDER_MODE=mock` use SQLite and demo output without hosted services. To use **Supabase Postgres**, set `DATABASE_URL` to the connection URI from your project's Connect dialog. Local credentials are never included in the repository.
 
 Optional local Docker Postgres is in `infra/docker-compose.yml` if you are not using Supabase.
 
@@ -32,7 +32,7 @@ pnpm dev
 
 Open http://localhost:3000. The UI proxies `/backend/*` to the API on port 8000.
 
-The API also creates tables on startup if they are missing, then seeds two capabilities (`Mohalla Fast`, `Mohalla Strong`). Cost vs quality preferences should select different capabilities. Apply migrations before the first startup of a new database. Startup table creation is a development convenience and does not record an Alembic revision; do not run the initial migration over tables already created this way. Keep any existing database and review its schema before adopting migration tracking.
+In development, the API also creates tables on startup if they are missing, then seeds two capabilities (`Mohalla Fast`, `Mohalla Strong`). Production startup does neither. Cost vs quality preferences should select different capabilities. Apply migrations before the first startup of a new database. Startup table creation is a development convenience and does not record an Alembic revision; do not run the initial migration over tables already created this way. Keep any existing database and review its schema before adopting migration tracking.
 
 If startup fails with `tenant/user not found`, Supabase's shared pooler cannot match the configured host and username to a project. Open your project's **Connect** dialog, select **Session pooler**, and copy the entire URI into the repo-root `.env` as `DATABASE_URL`. Replace only the password placeholder with your database password (URL-encode reserved characters). Keep the dashboard's exact pooler hostname and `postgres.<project-ref>` username; do not guess the cluster index or region. Restart the API after updating `.env`. See [Supabase's troubleshooting guide](https://supabase.com/kb/troubleshooting/tenant-or-user-not-found).
 
@@ -40,10 +40,25 @@ To run immediately without Supabase, use the following from the repository root.
 
 ```bash
 cd apps/api
-DATABASE_URL=sqlite+pysqlite:///./mohalla.db uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+APP_ENV=development PROVIDER_MODE=mock DATABASE_URL=sqlite+pysqlite:///./mohalla.db uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Check [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) after startup completes. It should return `{"status":"ok"}`. The web app's `/backend/*` proxy expects the API on port 8000 by default. SQLite is a separate local database; it does not sync to Supabase. Leave `OPENAI_API_KEY` empty for demo responses.
+Check [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) after startup completes. It should return `{"status":"ok"}`. The web app's `/backend/*` proxy expects the API on port 8000 by default. SQLite is a separate local database; it does not sync to Supabase. Use `PROVIDER_MODE=mock` for demo responses.
+
+## Runtime and provider configuration
+
+`PROVIDER_MODE=mock` deliberately uses the mock adapter even if a provider key exists. To enable live calls, set `PROVIDER_MODE=live`, configure `OPENAI_API_KEY`, and restart the API. Live mode fails configuration validation if credentials are missing; it never substitutes mock output. Existing setups that previously activated live calls by setting only a key must now set the mode explicitly.
+
+`PROVIDER_TIMEOUT_SECONDS` is a per-provider-call timeout (default 60, greater than 0 and at most 120), not a total run deadline. There are no automatic retries. The OpenAI-compatible adapter internally normalizes token usage, safe response identifiers and categorized errors. Missing usage stays unknown; these new metadata fields are not yet stored or exposed in the run API.
+
+`APP_ENV=production` additionally requires live mode, Postgres and an HTTPS provider URL without embedded credentials/query parameters. Startup validates every available catalog entry and rejects unknown/mock providers or missing model identifiers. It does not connect to a model as a readiness probe. Apply migrations and provision the catalog explicitly before startup, from `apps/api`:
+
+```bash
+uv run alembic upgrade head
+uv run python -m app.registry.seed
+```
+
+The seed command only fills an entirely empty catalog; it never overwrites existing entries. These startup guards are not a production release certification: authentication, durable admission, spending controls and recovery still follow the [orchestration plan](docs/plans/01-orchestration-core.md).
 
 ## Tests
 

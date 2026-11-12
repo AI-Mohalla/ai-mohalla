@@ -1,5 +1,8 @@
 from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -14,12 +17,39 @@ class Settings(BaseSettings):
     )
 
     # Overridden by repo-root `.env` (Supabase Postgres in local setup).
-    database_url: str = "sqlite+pysqlite:///./mohalla.db"
-    openai_api_key: str = ""
-    openai_base_url: str = "https://api.openai.com/v1"
+    database_url: str = Field(default="sqlite+pysqlite:///./mohalla.db", repr=False)
+    app_env: Literal["development", "production"] = "development"
+    provider_mode: Literal["mock", "live"] = "mock"
+    provider_timeout_seconds: float = Field(default=60, gt=0, le=120)
+    openai_api_key: str = Field(default="", repr=False)
+    openai_base_url: str = Field(default="https://api.openai.com/v1", repr=False)
     mohalla_fast_model: str = "gpt-4o-mini"
     mohalla_strong_model: str = "gpt-4o"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    def validate_runtime(self) -> None:
+        """Offline validation, before startup DB work and at adapter resolution."""
+        if self.app_env == "production":
+            if self.provider_mode != "live":
+                raise ValueError("Production requires PROVIDER_MODE=live; mock execution is disabled.")
+            if make_url(self.sqlalchemy_database_url).get_backend_name() != "postgresql":
+                raise ValueError("Production requires a Postgres DATABASE_URL.")
+        if self.provider_mode == "live":
+            if not self.openai_api_key.strip():
+                raise ValueError("Live mode requires OPENAI_API_KEY.")
+            try:
+                url = urlsplit(self.openai_base_url)
+                url.port
+            except ValueError:
+                raise ValueError("OPENAI_BASE_URL must be a valid HTTP(S) base URL.") from None
+            if (
+                url.scheme not in {"http", "https"} or not url.hostname
+                or url.username is not None or url.password is not None
+                or url.query or url.fragment
+            ):
+                raise ValueError("OPENAI_BASE_URL must be an HTTP(S) base URL without credentials, query or fragment.")
+            if self.app_env == "production" and url.scheme != "https":
+                raise ValueError("Production requires an HTTPS provider base URL.")
 
     @property
     def cors_origin_list(self) -> list[str]:

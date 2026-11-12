@@ -47,6 +47,7 @@ class RoutingDecision(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     policy_version: str = Field(min_length=1)
+    registry_revision: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
     task_type: TaskType
     preference: Preference
     selected_capability_id: str | None

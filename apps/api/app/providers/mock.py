@@ -1,4 +1,4 @@
-from app.providers.base import CompletionRequest, CompletionResult
+from app.providers.base import CompletionRequest, CompletionResult, TokenUsage
 
 
 class MockAdapter:
@@ -9,6 +9,8 @@ class MockAdapter:
             text=(
                 f"[mock · {request.capability_name} · {request.model_id}]\n\n"
                 f"I would work on this goal:\n{request.prompt}\n\n"
-                "Set OPENAI_API_KEY to use a live OpenAI-compatible model."
-            )
+                "Set PROVIDER_MODE=live and configure OPENAI_API_KEY to use a live model."
+            ),
+            usage=TokenUsage(input_tokens=0, output_tokens=0, total_tokens=0),
+            is_mock=True,
         )

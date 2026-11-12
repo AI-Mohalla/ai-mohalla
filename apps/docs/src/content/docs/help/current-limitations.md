@@ -25,7 +25,7 @@ AI Mohalla is a development preview. These docs describe the current implementat
 | History | Runs are stored, but there is no history UI or public retrieval endpoint |
 | Identity | No account signup, API authentication, per-user run ownership or client API keys |
 | Delivery | No streaming or cancellation endpoint |
-| Usage | No token accounting, measured monetary cost, billing or hard spending caps |
+| Usage | No public usage accounting, measured monetary cost, billing or hard spending caps; internal adapter usage metadata is not yet saved or exposed |
 | Hosting | No managed public product endpoint is configured by this repository |
 
 ## Expectations for integrations

@@ -4,7 +4,7 @@
 
 The product's differentiator is **selecting and coordinating suitable capabilities for a goal, with defensible trade-offs and useful transparency**. The platform must eventually demonstrate better task outcomes or resource use against simpler baselines. Merely calling multiple models, or always choosing the strongest one, does not establish that value.
 
-The [product context](../../AI_Mohalla_Application_Context.md) remains authoritative. This plan defines the proposed target architecture and incremental delivery. **Only Step 1 below is implemented.** The existing service remains a development skeleton; the production gates in this plan are not yet satisfied.
+The [product context](../../AI_Mohalla_Application_Context.md) remains authoritative. This plan defines the proposed target architecture and incremental delivery. **Step 1 and Step 2A are implemented; Step 2B and later gates remain planned.** The existing service remains a development skeleton; the production gates in this plan are not yet satisfied.
 
 Initial scope is text goals, one selected capability per attempt, and a bounded sequence of attempts when recovery is justified. Start with a modular monolith using the existing FastAPI service and Postgres for shared deployments. Keep SQLite for fast isolated tests. Introduce workers and a queue only with the durable execution slice that requires them; do not split the service into microservices or add an agent framework to implement basic routing.
 
@@ -83,6 +83,16 @@ For each eligible candidate, normalize quality as `(quality_tier − 1) / 2`, co
 
 The existing `select_capability()` contract remains the pipeline boundary. Its explanation includes the policy version and score. The full decision currently exists in memory only; the current run table still saves its public explanation, not the candidate snapshot. Durable decision storage is a later step, not an audit/replay guarantee already delivered.
 
+### Step 2A — implemented contracts and runtime boundaries
+
+Runtime is explicit: development/mock is the default, live requires credentials, and production requires live mode, Postgres, HTTPS and a valid provisioned catalog. A provider key alone no longer activates calls. Production startup performs neither table creation nor seeding; an operator applies migrations and explicitly provisions the empty catalog when appropriate.
+
+The pipeline captures an immutable, normalized, digest-validated `catalog-v1` metadata snapshot before selection and attaches its revision to the internal routing decision. This is a request-scoped content identity, not persisted historical catalog versions. Credentials/settings are outside the snapshot; evidence remains declared tiers rather than observed measurements.
+
+Provider results now normalize optional usage and safe response metadata; errors carry categories, delivery state and optional Retry-After. Unknown usage remains unknown, timeouts do not imply safe retry, and no recovery is enabled. Result metadata and full snapshots are not yet stored/exposed in public responses. See [implemented contract details](../architecture.md#provider-and-snapshot-contracts).
+
+**Step 2B remains required:** explicit modality/context/operation support, per-provider configuration eligibility before ranking, versioned prices/measurements with freshness/unknown-value policy, and historical catalog persistence coordinated with the durable storage design. Current 2A startup checks do not replace these constraints or production release gates.
+
 ### Subsequent policy evolution — proposed
 
 Replace ad hoc task keywords through evaluated stages: retain a deterministic baseline; add a task/requirements classifier only when benchmarked; use a bounded LLM classifier only where justified. Structured classification output must be validated, and its model/prompt/version, latency and cost belong to the run. Unsupported requests should be rejected or explicitly limited, not answered under an invented capability.
@@ -137,14 +147,15 @@ Store dataset, registry, model, prompt and policy versions so comparisons can be
 | Step | Scope | Done when |
 | --- | --- | --- |
 | 1 — Routing foundation | Pure structured decision, eligibility, normalized scoring, stable ties, compatibility wrapper | Existing preference behavior passes; unsupported/unavailable/default edge cases fail closed; scores explainable; no provider I/O in policy. **Implemented.** |
-| 2 — Registry and provider contracts | Versioned catalog/measurements; typed usage/errors; explicit development/mock mode and production config validation | Unsupported modality/context/config rejected; secret-free snapshots; stale/unknown metadata handled; production never silently substitutes mock. |
+| 2A — Contract foundation | Request-scoped revisioned snapshots; typed usage/errors; explicit runtime mode; offline production config/catalog checks | **Implemented.** Missing live credentials fail closed; production never substitutes mock or creates/seeds tables; metadata remains in-memory until durable storage. |
+| 2B — Registry enrichment | Context/modality/operation requirements; provider config eligibility; versioned prices/measurements and freshness rules | Hard constraints filter before ranking; stale/unknown evidence handled explicitly; storage/version migration design reviewed. **Planned.** |
 | 3 — Durable admission and tenancy | Authentication/ownership, run/decision/attempt migrations, repository boundaries, idempotency and safe startup | Auth/tenant isolation and concurrent duplicate tests on Postgres; paid dispatch requires committed admission; crash/unknown-outcome cases covered; current sync API preserved. |
 | 4 — Bounded execution and second provider | Deadline/reservation controller, concurrency limits, normalized recovery and one real additional adapter | Scripted timeouts/429/5xx/permanent errors cannot create unbounded attempts or spending; fallback respects original constraints; live staging smoke test for both adapters. |
 | 5 — Evaluation and evidence | Deterministic validators, bounded optional review, versioned dataset and baseline comparisons | Policy improvements supported by recorded quality/cost/latency evidence; evaluator cost included; no silent change to active policy. |
 | 6 — Production release | Deployment, CI, migration/rollback, readiness, observability, retention and controlled policy rollout | Release checklist below passes in staging; documented rollback and on-call recovery drills. |
 | 7 — Workflows/tools | Explicit step graph, typed inputs/outputs, permissioned tools and compensation boundaries | Single-step production gates stable first; bounded DAG execution, tool authorization and side-effect tests before release. |
 
-Each step is a reviewable implementation slice, not a scaffold of empty modules. Split a large step into small PRs while preserving its admission/security gates. The next code slice is Step 2: catalog/provider contracts and explicit runtime mode, followed by the durable storage/admission design before enabling recovery.
+Each step is a reviewable implementation slice, not a scaffold of empty modules. Split a large step into small PRs while preserving its admission/security gates. The next slice is Step 2B, followed by durable storage/admission before enabling recovery. No production release is implied by 2A's stricter runtime configuration.
 
 ## Production release checklist — required, not implemented yet
 

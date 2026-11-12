@@ -2,7 +2,7 @@
 
 AI Mohalla currently implements a single-capability goal-to-answer loop. The [product context](../AI_Mohalla_Application_Context.md) defines the vision; the [root README](../README.md) covers setup and verification.
 
-The [orchestration core plan](plans/01-orchestration-core.md) separates the target production pipelines and delivery gates from current behavior. Its first routing-foundation step is implemented; durable admission, recovery, evaluation and production release gates are still planned.
+The [orchestration core plan](plans/01-orchestration-core.md) separates the target production pipelines and delivery gates from current behavior. Routing Step 1 and runtime/provider/snapshot Step 2A are implemented. Step 2B's richer capability constraints and measured metadata, durable admission, recovery, evaluation and production release gates remain planned.
 
 ## Code map
 
@@ -28,8 +28,8 @@ The web app owns presentation and calls the API through the `/backend/*` rewrite
 
 1. `POST /v1/runs` accepts `{goal, preference}`. Validation trims the goal, rejects empty input and limits it to 20,000 characters. Preference defaults to `balanced`.
 2. Keyword heuristics classify the goal as summarize, code, explain or other, in that priority order.
-3. The registry loads capabilities in ID order. The pure routing policy excludes unavailable/task-incompatible entries, scores eligible candidates and returns a structured decision. The compatibility wrapper supplies the chosen capability and explanation to the current pipeline.
-4. The provider factory resolves an adapter. A blank `OPENAI_API_KEY` selects the mock for OpenAI-compatible capabilities.
+3. The registry loads capabilities in ID order and copies them into a normalized immutable `catalog-v1` snapshot with a verified SHA-256 metadata revision. The pure routing policy excludes unavailable/task-incompatible entries, scores eligible candidates and returns a structured decision carrying that revision. The compatibility wrapper supplies the chosen capability and explanation to the current pipeline.
+4. The provider factory validates runtime configuration and resolves an adapter. Explicit `PROVIDER_MODE=mock` selects mock execution; live mode requires credentials and rejects mock capabilities.
 5. The adapter executes once. The evaluation step currently accepts its result unchanged.
 6. The run and trace are persisted, then returned as `{run_id, status, output, error, trace}`.
 
@@ -54,7 +54,7 @@ Eligible candidates receive normalized utilities: quality `(quality_tier − 1) 
 
 Task support requires an exact normalized task match or the existing `other` general-purpose declaration. An unsupported specialist is excluded rather than receiving a score penalty. An empty eligible set fails explicitly. Ties prefer an eligible default, then capability ID; a default never bypasses eligibility. Both seeded capabilities support every current task: quality still picks Mohalla Strong; speed, cost and balanced still pick Mohalla Fast.
 
-The full decision currently remains internal/in-memory; the existing run table persists its public explanation, including version and score. Catalog snapshots and durable decision/attempt records are a later planned slice. Runtime provider configuration, context limits, budget and deadline checks are not yet part of eligibility.
+The full decision and metadata snapshot currently remain internal/in-memory; the existing run table persists its public explanation, including policy version and score. The snapshot revision is an identity for supplied metadata, not a persisted catalog history or a measured performance version. Durable decision/attempt records are planned. Provider configuration is validated at resolution and for all available entries during production startup; filtering configuration/context/budget/deadline constraints before ranking remains later work.
 
 Seeding only populates an entirely empty capability table. Changes to seed definitions or model environment variables do not update existing rows. To add a capability, register its metadata and an existing provider key. To add a provider, implement the protocol and register it in the factory. Preserve the public goal/preference contract where possible.
 
@@ -64,9 +64,17 @@ Backend settings resolve `apps/api/.env`, then root `.env`, independent of worki
 
 `DATABASE_URL` defaults to local SQLite and also supports Postgres. URL normalization selects psycopg for plain Postgres aliases and adds SSL for Supabase database hosts when no mode is supplied. Alembic uses the same URL, escaping percent signs for ConfigParser. Tests always use in-memory SQLite and blank provider credentials.
 
-Apply migrations before the first startup of a fresh database. Startup `create_all()` is a development convenience and does not record migration history. Review existing schemas before adopting migration tracking; do not blindly apply the initial migration over existing untracked tables.
+Apply migrations before the first startup of a fresh database. Startup `create_all()` and automatic seeding run only in development and do not record migration history. Production requires explicitly migrated/provisioned tables and an available, valid catalog. `python -m app.registry.seed` is an explicit operator command for empty catalogs. Review existing schemas before adopting migration tracking; do not blindly apply the initial migration over existing untracked tables.
 
-Model settings are `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `MOHALLA_FAST_MODEL` and `MOHALLA_STRONG_MODEL`. The adapter calls `/chat/completions` with a 60-second timeout and no retry. The web proxy uses `API_URL`, defaulting to `http://127.0.0.1:8000`; Next.js does not automatically load the repository root `.env`.
+`APP_ENV` is `development` (default) or `production`; `PROVIDER_MODE` is `mock` (default) or `live`. A key alone never enables paid calls. Production rejects mock mode, SQLite, missing live credentials and non-HTTPS or credential-bearing provider URLs. Model settings are `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `MOHALLA_FAST_MODEL` and `MOHALLA_STRONG_MODEL`. The adapter calls `/chat/completions` with `PROVIDER_TIMEOUT_SECONDS` (default 60; bounded at 120) and no retry. The web proxy uses `API_URL`, defaulting to `http://127.0.0.1:8000`; Next.js does not automatically load the repository root `.env`.
+
+## Provider and snapshot contracts
+
+`CompletionResult` internally carries text, optional input/output/total token usage, provider request ID, reported model, finish reason and a mock flag. Missing/malformed counts stay unknown, and inconsistent totals are discarded rather than invented. Mock usage is explicitly zero. No monetary cost is inferred from token counts.
+
+`ProviderError` carries a safe message, category, optional HTTP status/Retry-After and delivery state (`not_dispatched`, `response_received`, `unknown`). Categories distinguish configuration, invalid request, authentication, rate limit, unavailability, timeout, network and invalid response. None grants retry permission; read timeouts and network failures conservatively retain unknown delivery. Only the safe message is currently exposed by the API. Usage/error metadata persistence belongs to the durable-attempt slice.
+
+Snapshot types contain catalog fields, not settings or provider credentials. IDs/tasks are normalized into stable order, nested task collections are immutable, metadata changes produce new revisions and deserialization validates the digest. Evidence is explicitly `configured_tiers`; observed measurements, freshness and historical version storage are not implemented yet.
 
 ## UI conventions
 

@@ -13,7 +13,7 @@ if (!existsSync(python)) {
 const result = spawnSync(python, [resolve(docsRoot, 'scripts/generate_api_reference.py'), ...process.argv.slice(2)], {
   cwd: apiRoot,
   stdio: 'inherit',
-  env: { ...process.env, DATABASE_URL: 'sqlite+pysqlite:///:memory:', OPENAI_API_KEY: '' },
+  env: { ...process.env, DATABASE_URL: 'sqlite+pysqlite:///:memory:', OPENAI_API_KEY: '', APP_ENV: 'development', PROVIDER_MODE: 'mock' },
 });
 if (result.error) console.error(result.error.message);
 process.exit(result.status ?? 1);
