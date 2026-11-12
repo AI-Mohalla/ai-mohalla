@@ -5,6 +5,7 @@ Adaptive AI orchestration: users ask for outcomes, not models.
 - Product context: [AI_Mohalla_Application_Context.md](AI_Mohalla_Application_Context.md)
 - Contributor onboarding and development context: [docs/project-context.md](docs/project-context.md)
 - Contributor guides and public documentation plan: [docs/README.md](docs/README.md)
+- Product documentation website: [apps/docs/README.md](apps/docs/README.md)
 
 ## Run the skeleton
 
@@ -58,3 +59,15 @@ Check the frontend from `apps/web` with `pnpm build`. Production dependency audi
 ## Add a capability
 
 Register metadata in the `capabilities` table (or extend the seed in `apps/api/app/registry/catalog.py`) and point `provider_key` at an adapter in `apps/api/app/providers`. Do not change `POST /v1/runs` or the web form contract.
+
+## Product documentation site
+
+The public guides for regular users and API consumers live in `apps/docs`, separate from contributor documentation in `docs/`. The site runs independently of the product:
+
+```bash
+cd apps/docs
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open http://localhost:4321. This app requires Node.js 22.23.4 or later. Use `pnpm check` and `pnpm build` to validate it; `pnpm preview` serves the built site with search. For API changes, run `pnpm api:generate` and `pnpm api:check` after installing backend dependencies. See the [docs app README](apps/docs/README.md) for authoring and deployment instructions. No hosted documentation URL is configured yet.

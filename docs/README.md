@@ -5,7 +5,7 @@ Maintain two distinct documentation tracks. Both need to evolve with the product
 | Track | Audience and purpose | Location |
 | --- | --- | --- |
 | Contributor / engineering | You and developers joining to build AI Mohalla: product intent, onboarding, architecture, decisions, implementation plans and development workflows | This `docs/` folder and the root README |
-| Product / public | Regular users of the UI and developers consuming the platform API: how to accomplish tasks and integrate the product | Planned documentation website, initially under `apps/docs` |
+| Product / public | Regular users of the UI and developers consuming the platform API: how to accomplish tasks and integrate the product | [Documentation website](../apps/docs/README.md) under `apps/docs` |
 
 The [application context](../AI_Mohalla_Application_Context.md) remains the product source of truth. It is broader than the implemented feature set; public guides must distinguish available behavior from the vision.
 
@@ -17,13 +17,14 @@ The [application context](../AI_Mohalla_Application_Context.md) remains the prod
 4. [Glossary](glossary.md): consistent product/code names and the distinction between contributors and API consumers.
 5. [UI design](ui-design.md): branding, readability and interaction conventions.
 6. [Initial slice plan](plans/00-skeleton.md): preserved scope and acceptance criteria for the foundation.
-7. [Roadmap](roadmap.md): implemented scope and future development areas.
+7. [Orchestration core plan](plans/01-orchestration-core.md): product intent, target backend pipelines, production gates and phased implementation; Step 1 is implemented.
+8. [Roadmap](roadmap.md): implemented scope and future development areas.
 
 Keep durable context and the rationale for significant decisions. Retain useful implementation plans as references and mark their status. Update affected guides with code changes; do not replace developer context with Git history alone. Remove duplicate explanations, temporary audit/review output and disposable screenshots. Test/build results should be freshly checked rather than treated as permanent guarantees in onboarding docs.
 
 ## Product documentation website
 
-A separate website makes sense for the next documentation slice. Keep its source in this repository initially (`apps/docs`) so a product change and its public guide can be reviewed together. A separate repo such as `ai-mohalla-docs` can follow if ownership, access or releases become independent. No website or extra repository is created by this documentation reorganization.
+The product documentation website is implemented under `apps/docs` using Astro Starlight. Its Markdown/MDX guides, search and generated API reference build to a standalone static site. Source remains in this repository so a product change and its public guide can be reviewed together. A separate repo such as `ai-mohalla-docs` can follow if ownership, access or releases become independent. No hosting or extra repository is configured.
 
 Public navigation should serve both audiences:
 
@@ -32,4 +33,4 @@ Public navigation should serve both audiences:
 
 Do not present contributor setup as mandatory for every regular user, or expose internal architecture notes as the public help site. Until a hosted product is available, explain which examples need a local running instance. Document authentication and API keys as available only when implemented.
 
-Every user-visible behavior or API change should update its guide/reference in the same PR. Run examples against mock/local mode where possible, use placeholder credentials, and keep contracts tied to the application version. If the site moves to a separate repo, link implementation PRs to matching documentation PRs and define how API references are synchronized.
+Every user-visible behavior or API change should update its guide/reference in the same PR. Edit public content in `apps/docs/src/content/docs/`; run `pnpm api:generate` and `pnpm api:check` in the docs app for contract changes. Run examples against mock/local mode where possible, use placeholder credentials, and keep contracts tied to the application version. If the site moves to a separate repo, link implementation PRs to matching documentation PRs and define how API references are synchronized.

@@ -1,0 +1,26 @@
+{
+  "name": "ai-mohalla-docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.19.0",
+  "engines": { "node": ">=22.23.4" },
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4321",
+    "build": "astro build && node scripts/check-links.mjs",
+    "preview": "astro preview --host 127.0.0.1 --port 4321",
+    "check": "astro check",
+    "api:generate": "node scripts/api-reference.mjs",
+    "api:check": "node scripts/api-reference.mjs --check"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.42.10",
+    "@astrojs/markdown-remark": "^7.3.0",
+    "astro": "^7.2.10"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.9.3"
+  },
+  "pnpm": { "overrides": { "postcss": "^8.5.18" } }
+}

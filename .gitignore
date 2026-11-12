@@ -32,6 +32,8 @@ node_modules/
 apps/web/.next/
 apps/web/out/
 apps/web/*.tsbuildinfo
+apps/docs/.astro/
+apps/docs/.sites-runtime/
 
 # OS / IDE
 .DS_Store

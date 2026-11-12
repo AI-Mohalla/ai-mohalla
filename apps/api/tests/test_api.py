@@ -131,3 +131,21 @@ def test_persistence_failure_returns_safe_503(client: TestClient, monkeypatch: p
     assert response.status_code == 503
     assert "sensitive-database-details" not in response.text
     assert "try again" in response.json()["detail"]
+
+
+def test_unsupported_catalog_never_calls_provider(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    with persistence.SessionLocal() as session:
+        session.execute(update(CapabilityRow).values(supported_tasks=["code"]))
+        session.commit()
+
+    def unexpected_provider_call(key):
+        pytest.fail("Provider must not be resolved for an ineligible capability")
+
+    monkeypatch.setattr("app.orchestration.pipeline.get_adapter", unexpected_provider_call)
+    response = client.post("/v1/runs", json={"goal": "Explain orchestration"})
+    body = response.json()
+    assert response.status_code == 200
+    assert body["status"] == "failed"
+    assert body["trace"] is None
+    with persistence.SessionLocal() as session:
+        assert session.get(RunRow, body["run_id"]).status == "failed"

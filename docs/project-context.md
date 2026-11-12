@@ -14,6 +14,8 @@ The application is a development skeleton with one selected capability per reque
 
 Task classification is keyword-based. Routing scores registry metadata, the provider executes once, and evaluation accepts the output unchanged. A blank `OPENAI_API_KEY` selects a clearly labeled mock response; it is useful for local development but is not a real model result.
 
+The first [orchestration core slice](plans/01-orchestration-core.md) adds a pure versioned routing decision: availability/task eligibility, normalized weighted score components, ranked IDs and deterministic ties. The full decision is not persisted yet; the current run trace saves its public explanation. This foundation does not make the service production-ready or establish an optimal routing policy.
+
 The two seeded catalog entries, Mohalla Fast and Mohalla Strong, have different metadata and configurable models. Quality selects Strong; speed, cost and balanced select Fast with the current seeds. These are static tiers, not benchmarked quality, measured price or service-level guarantees.
 
 Auth, run ownership/history APIs, a second provider, real fallback, measured evaluation, tools, agents, multi-step workflows, billing and production deployment are not implemented. The [roadmap](roadmap.md) tracks these areas; the [initial slice plan](plans/00-skeleton.md) preserves the original scope and acceptance criteria.
@@ -33,13 +35,13 @@ Auth, run ownership/history APIs, a second provider, real fallback, measured eva
 | --- | --- |
 | Routing lives in backend orchestration | Every client should receive the same selection policy. Change the policy behind the goal/preference contract rather than asking each UI to pick models. |
 | Capabilities are registry entries; providers are adapters | New integrations should extend metadata and a narrow protocol. Revisit adapter contracts when adding tools, agents or non-text inputs. |
-| Heuristic understanding and tier-based scoring | Establish a transparent, inexpensive baseline before adding research-driven policies. Replace based on recorded evaluations, not assumed superiority. |
+| Heuristic understanding and versioned tier scoring after eligibility | Establish a transparent, inexpensive baseline. Unsupported or unavailable candidates must not win by score or default status. Replace the baseline based on recorded evaluations, not assumed superiority. |
 | Persist successful and failed runs | Evaluation and reliability work need recorded outcomes. Add user ownership and retention rules before exposing history publicly. |
 | SQLite for quick local work; Postgres supported | Contributors can run offline, while shared environments can use Postgres. SQLite migration tests do not replace live Postgres verification. |
 | One execution step; pass-through evaluation | Keep the initial slice bounded. Fallback, retries and multi-step workflows require explicit design and tests. |
 | OpenAPI is the API contract | Public developer documentation should reflect the running schema rather than a second manually maintained definition. |
 
-When a decision changes, update its rationale and affected guides in the same PR. Preserve significant decisions and implementation plans for future reference; remove disposable review output and repeated explanations.
+When a decision changes, update its rationale and affected guides in the same PR. Preserve significant decisions and implementation plans for future reference; remove disposable review output and repeated explanations. The active [orchestration plan](plans/01-orchestration-core.md) defines proposed durable admission, recovery, spending, evaluation and production release gates; only its first routing-foundation step is currently implemented.
 
 ## Development cautions
 
@@ -52,4 +54,4 @@ When a decision changes, update its rationale and affected guides in the same PR
 - Provider keys remain on the backend. Development tests and public docs must not embed real credentials or require paid calls by default.
 - Automated coverage is concentrated on the backend and migrations. A frontend build checks compilation/types; browser behavior still needs manual verification. CI and production hardening remain future work.
 
-Contributor documentation lives here. Public documentation for regular users and platform API consumers will have its own website and audience-specific navigation; see the [documentation policy](README.md).
+Contributor documentation lives here. Public documentation for regular users and platform API consumers is implemented in `apps/docs` as an independent Astro Starlight site with audience-specific navigation. Markdown/MDX guides are editable separately from a generated OpenAPI reference; `pnpm api:check` detects contract drift. See the [documentation policy](README.md) and [docs app maintenance guide](../apps/docs/README.md). The site can run locally without the product API; hosting is not configured.

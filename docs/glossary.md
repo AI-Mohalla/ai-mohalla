@@ -12,6 +12,9 @@ Use these terms consistently in implementation, contributor docs and the future 
 | Registry | Available capability metadata and lookup | `app/registry/catalog.py` |
 | Task understanding | Classification of what the goal requires | `TaskUnderstanding`, `TaskType` |
 | Routing / selection | Choosing a capability for a goal and preference | `select_capability()` |
+| Routing decision | Versioned eligibility checks, ranked candidates and weighted score breakdown | Internal `RoutingDecision` from `route_capabilities()`; not yet stored as a full database record |
+| Eligibility | Whether a candidate satisfies the requirements currently enforced by the router | Availability and declared task support in `tier-routing-v1`; further constraints planned |
+| Attempt | One dispatch to a provider within a run | Current pipeline makes one call; durable attempt records and bounded recovery are planned |
 | Orchestration | Coordination of understanding, selection, execution, evaluation and recording | `Orchestrator`; currently one capability per run |
 | Run | One submitted goal and its execution outcome | `Run`, persisted as `RunRow` |
 | Trace | Explanation of selection and execution | `Trace`; flattened into the run database row |
