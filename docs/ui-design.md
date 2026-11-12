@@ -6,7 +6,7 @@ This is contributor guidance for evolving the product UI. It is separate from pu
 
 Preserve the warm cream canvas, charcoal text, olive accents, restrained peach/lavender/yellow surfaces and neighborhood-inspired capability illustrations. System sans-serif supports readable content and controls; Georgia italic provides editorial emphasis.
 
-Use the supplied assets in `apps/web/public/brand/ai-mohalla-05f/` and follow that package's README. Keep logo proportions and clear space intact. Header/footer use the primary lockup; metadata uses the supplied browser and Apple touch icons.
+Use the supplied assets in `apps/web/public/brand/ai-mohalla-43-logo-kit/` and follow that package's README. Keep logo proportions and clear space intact. Header/footer use `svg/lockup-horizontal-charcoal.svg` at a minimum width of 180px; metadata uses the supplied browser and Apple touch icons from `favicons/`. The documentation site copies the matching charcoal/white lockups into `apps/docs/src/assets` and favicon/touch icons into `apps/docs/public/brand`; keep those copies synchronized when the kit changes.
 
 ## Readability and access
 
