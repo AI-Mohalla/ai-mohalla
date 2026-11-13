@@ -86,6 +86,8 @@ p { color: var(--muted); }
 .hero { padding-top: 66px; padding-bottom: 54px; text-align: center; }
 .hero-intro > p { font-size: 17px; line-height: 1.8; }
 .workspace { width: min(790px, 100%); margin: 38px auto 0; scroll-margin-top: 115px; text-align: left; }
+/* The workspace is a navigation target, so show focus on its controls instead. */
+.workspace:focus { outline: none; }
 .composer { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; transition: border-color .2s, box-shadow .2s; }
 .composer:focus-within { border-color: var(--olive); box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
 .composer-heading { display: flex; justify-content: space-between; align-items: center; padding: 22px 25px 0; font-size: 13px; font-weight: 600; }
