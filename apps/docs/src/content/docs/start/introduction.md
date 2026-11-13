@@ -17,7 +17,7 @@ You do not need to choose a model to use the interface.
 The current preview handles text goals with one selected capability per run. It includes four preferences, two seeded capabilities, mock or OpenAI-compatible execution, and an explanatory trace.
 
 :::note[Development preview]
-There is no hosted product address or account signup configured in this project. Use an instance provided by its operator, or [run the local preview](/start/quickstart/). The documentation site itself does not run model requests.
+Email/password signup is available at `/signup` on your Mohalla instance. No hosted product address is configured in this project. Use an instance provided by its operator, or [run the local preview](/start/quickstart/). The documentation site itself does not run model requests.
 :::
 
 ## A few useful terms

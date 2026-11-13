@@ -38,7 +38,11 @@ def client() -> Generator[TestClient, None, None]:
 
     app.dependency_overrides[get_session] = override_session
     try:
+        from app.api.auth import _attempts
+        _attempts.clear()
         with TestClient(app) as test_client:
+            response = test_client.post("/v1/auth/signup", json={"email": "fixture@example.com", "password": "fixture-test-password"})
+            assert response.status_code == 201
             yield test_client
     finally:
         app.dependency_overrides.clear()

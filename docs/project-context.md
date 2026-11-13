@@ -20,7 +20,9 @@ Step 2A adds immutable digest-validated catalog snapshots and typed internal pro
 
 The two seeded catalog entries, Mohalla Fast and Mohalla Strong, have different metadata and configurable models. Quality selects Strong; speed, cost and balanced select Fast with the current seeds. These are static tiers, not benchmarked quality, measured price or service-level guarantees.
 
-Auth, run ownership/history APIs, a second provider, real fallback, measured evaluation, tools, agents, multi-step workflows, billing and production deployment are not implemented. The [roadmap](roadmap.md) tracks these areas; the [initial slice plan](plans/00-skeleton.md) preserves the original scope and acceptance criteria.
+Run-history APIs, a second provider, real fallback, measured evaluation, tools, agents, multi-step workflows, billing and production deployment are not implemented. The [roadmap](roadmap.md) tracks these areas; the [initial slice plan](plans/00-skeleton.md) preserves the original scope and acceptance criteria.
+
+Email/password signup, login, revocable seven-day cookie sessions and ownership of new runs are implemented. See the root README for migration and hosting requirements. Email verification/recovery and developer API keys remain planned.
 
 ## Reading and first-run path
 

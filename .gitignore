@@ -15,6 +15,7 @@ local_docs/
 *.db-shm
 *.db-wal
 *.db-journal
+*.db.*.bak
 
 # Python
 __pycache__/

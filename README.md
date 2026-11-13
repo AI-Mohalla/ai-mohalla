@@ -19,7 +19,7 @@ From the repository root, start the API in one terminal:
 cd apps/api
 uv sync --locked --group dev
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uv run -m app
 ```
 
 In a second terminal, also starting from the repository root:
@@ -40,10 +40,18 @@ To run immediately without Supabase, use the following from the repository root.
 
 ```bash
 cd apps/api
-APP_ENV=development PROVIDER_MODE=mock DATABASE_URL=sqlite+pysqlite:///./mohalla.db uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+APP_ENV=development PROVIDER_MODE=mock DATABASE_URL=sqlite+pysqlite:///./mohalla.db uv run -m app
 ```
 
 Check [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) after startup completes. It should return `{"status":"ok"}`. The web app's `/backend/*` proxy expects the API on port 8000 by default. SQLite is a separate local database; it does not sync to Supabase. Use `PROVIDER_MODE=mock` for demo responses.
+
+## Accounts and sessions
+
+Open `/signup` to create an email/password account, or `/login` to sign in. Passwords require 12–128 characters. Goal submission requires a signed-in session; an interrupted goal is kept in the browser tab while signing in. The header provides sign-out. Sessions last seven days and are revoked on sign-out. New runs store their owner; existing runs remain unowned and no history endpoint is exposed.
+
+Apply the new migration before restarting an existing API: from `apps/api`, run `uv run alembic upgrade head`. For databases created by development startup without Alembic, first verify that capabilities/runs match migration `0001`, then stamp `0001` before upgrading; do not stamp a schema that has not been verified. Development startup creates missing tables but does not add columns to existing tables.
+
+Auth uses the configured database, including Supabase Postgres when selected; it does not use Supabase Auth. No new keys are needed. Passwords use salted scrypt hashes; only hashes of opaque session tokens are stored. Cookies are HttpOnly/SameSite=Lax and Secure in production. Configure `CORS_ORIGINS` with the exact web origin, use HTTPS in production and serve the web proxy and cookies from the same origin. Login/signup have a per-worker limit of ten attempts per IP per minute; configure a shared edge limiter and trusted proxy handling before hosting multiple workers. Email verification, password reset, OAuth, MFA and developer API keys remain future work.
 
 ## Runtime and provider configuration
 
@@ -58,7 +66,7 @@ uv run alembic upgrade head
 uv run python -m app.registry.seed
 ```
 
-The seed command only fills an entirely empty catalog; it never overwrites existing entries. These startup guards are not a production release certification: authentication, durable admission, spending controls and recovery still follow the [orchestration plan](docs/plans/01-orchestration-core.md).
+The seed command only fills an entirely empty catalog; it never overwrites existing entries. These startup guards are not a production release certification: durable admission, spending controls and recovery still follow the [orchestration plan](docs/plans/01-orchestration-core.md).
 
 ## Tests
 

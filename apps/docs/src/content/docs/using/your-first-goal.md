@@ -3,6 +3,8 @@ title: "Your first goal"
 description: "Turn an idea into a clear request and understand the submission flow."
 ---
 
+Create an account using **Sign up**, or choose **Sign in** if you already have one. Use an email address and a unique password of 12–128 characters. You stay signed in for up to seven days; **Sign out** ends this browser session. If you submit a goal while signed out, sign in and your draft will be restored.
+
 ## Start with the outcome
 
 In **What would you like to accomplish?**, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.

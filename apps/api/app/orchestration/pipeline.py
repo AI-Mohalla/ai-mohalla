@@ -19,8 +19,9 @@ logger = logging.getLogger(__name__)
 
 
 class Orchestrator:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, user_id: str | None = None) -> None:
         self.session = session
+        self.user_id = user_id
 
     async def run(self, goal: str, preference: Preference) -> Run:
         started = perf_counter()
@@ -80,6 +81,7 @@ class Orchestrator:
         self.session.add(
             RunRow(
                 id=run.id,
+                user_id=self.user_id,
                 goal=run.goal,
                 preference=run.preference.value,
                 status=run.status.value,

@@ -26,7 +26,7 @@ The web app owns presentation and calls the API through the `/backend/*` rewrite
 
 ## Goal execution
 
-1. `POST /v1/runs` accepts `{goal, preference}`. Validation trims the goal, rejects empty input and limits it to 20,000 characters. Preference defaults to `balanced`.
+1. An authenticated session is required. `POST /v1/runs` accepts `{goal, preference}`. Validation trims the goal, rejects empty input and limits it to 20,000 characters. Preference defaults to `balanced`.
 2. Keyword heuristics classify the goal as summarize, code, explain or other, in that priority order.
 3. The registry loads capabilities in ID order and copies them into a normalized immutable `catalog-v1` snapshot with a verified SHA-256 metadata revision. The pure routing policy excludes unavailable/task-incompatible entries, scores eligible candidates and returns a structured decision carrying that revision. The compatibility wrapper supplies the chosen capability and explanation to the current pipeline.
 4. The provider factory validates runtime configuration and resolves an adapter. Explicit `PROVIDER_MODE=mock` selects mock execution; live mode requires credentials and rejects mock capabilities.
@@ -79,3 +79,11 @@ Snapshot types contain catalog fields, not settings or provider credentials. IDs
 ## UI conventions
 
 Keep the supplied logo proportions and cream/olive palette. Shared typography variables live in `globals.css`: body copy is 16–18px, controls/supporting text 14px and compact labels 12px. Maintain contrast, visible keyboard focus, responsive layouts and sufficiently large controls when adding features. The UI must label mock responses and keep run details available without asking users to select models.
+
+## Identity and session boundary
+
+`app/api/auth.py` owns signup/login/me/logout under `/v1/auth`. Passwords use scrypt (N=16384, r=8, p=5) with independent random salts. Sessions use random 256-bit tokens in HttpOnly, SameSite=Lax cookies; only SHA-256 token digests are persisted, with seven-day absolute expiry. Production cookies require HTTPS. Reauthentication rotates the browser's current session; logout deletes it. Expired rows are removed when a session is created.
+
+Browser writes require JSON and a configured trusted Origin; cross-site Fetch Metadata is rejected. A bounded per-worker IP limiter protects signup/login, with shared ingress limiting still needed for multi-worker deployment. Validation responses omit submitted values to prevent password reflection. These choices follow the [OWASP authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+`users` and `auth_sessions` store identity/session state; nullable `runs.user_id` preserves pre-auth records while associating every new HTTP-submitted run with its authenticated owner. No history/read endpoint is exposed. The web `/login` and `/signup` pages use the same-origin backend proxy; session cookies, never browser storage, hold authentication. Browser sessionStorage temporarily preserves a goal draft across sign-in. Provider credentials remain unrelated to client identity.

@@ -23,7 +23,7 @@ AI Mohalla is a development preview. These docs describe the current implementat
 | Reliability | No automatic fallback, retries, or idempotency keys |
 | Evaluation | Output is accepted without an independent quality/correctness check |
 | History | Runs are stored, but there is no history UI or public retrieval endpoint |
-| Identity | No account signup, API authentication, per-user run ownership or client API keys |
+| Identity | Email/password accounts and cookie sessions are available; no email verification/recovery, OAuth, MFA or client API keys |
 | Delivery | No streaming or cancellation endpoint |
 | Usage | No public usage accounting, measured monetary cost, billing or hard spending caps; internal adapter usage metadata is not yet saved or exposed |
 | Hosting | No managed public product endpoint is configured by this repository |

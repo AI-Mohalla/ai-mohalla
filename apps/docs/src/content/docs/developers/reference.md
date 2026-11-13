@@ -21,6 +21,44 @@ Health
 | --- | --- | --- |
 | `200` | Successful Response | object |
 
+### POST /v1/auth/login
+
+Login
+
+Request body: [Credentials](#credentials) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [UserOut](#userout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/auth/logout
+
+Logout
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `204` | Successful Response | — |
+
+### GET /v1/auth/me
+
+Me
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [UserOut](#userout) |
+
+### POST /v1/auth/signup
+
+Signup
+
+Request body: [Credentials](#credentials) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | [UserOut](#userout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
 ### GET /v1/capabilities
 
 List Capabilities
@@ -38,7 +76,11 @@ Request body: [RunCreate](#runcreate) (`application/json`; required).
 | HTTP status | Description | Response body |
 | --- | --- | --- |
 | `200` | Successful Response | [RunOut](#runout) |
+| `401` | Sign-in required | — |
+| `403` | Untrusted write origin | — |
+| `415` | JSON required | — |
 | `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+| `503` | Run persistence unavailable | — |
 
 ## Schemas
 
@@ -54,6 +96,13 @@ Request body: [RunCreate](#runcreate) (`application/json`; required).
 | `latency_tier` | Yes | integer | — |
 | `quality_tier` | Yes | integer | — |
 | `available` | Yes | boolean | — |
+
+## Credentials
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `email` | Yes | string | Minimum length: 3; Maximum length: 254 |
+| `password` | Yes | string | Minimum length: 12; Maximum length: 128 |
 
 ## HTTPValidationError
 
@@ -93,6 +142,13 @@ Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
 | `latency_ms` | Yes | integer | — |
 | `cost_tier` | Yes | integer | — |
 | `fallback_used` | Yes | boolean | — |
+
+## UserOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `email` | Yes | string | — |
 
 ## ValidationError
 

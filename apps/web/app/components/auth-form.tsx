@@ -1,0 +1,57 @@
+"use client";
+
+import { FormEvent, useEffect, useRef, useState } from "react";
+
+export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const signup = mode === "signup";
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  useEffect(() => {
+    fetch("/backend/v1/auth/me", { cache: "no-store" }).then(r => {
+      if (r.ok) window.location.replace("/#workspace");
+    }).catch(() => {});
+  }, []);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (pending.current) return;
+    if (signup && password !== confirm) { setError("Your passwords do not match."); return; }
+    pending.current = true; setBusy(true); setError("");
+    try {
+      const response = await fetch(`/backend/v1/auth/${mode}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === "string" ? data.detail : response.status === 422 ? "Enter a valid email and a password between 12 and 128 characters." : "We couldn’t connect to Mohalla. Please try again.");
+      }
+      window.location.replace("/#workspace");
+    } catch (err) {
+      setError(err instanceof TypeError ? "We couldn’t reach Mohalla. Check your connection and try again." : err instanceof Error ? err.message : "Please try again.");
+    } finally { pending.current = false; setBusy(false); }
+  }
+  return <main className="auth-page">
+    <a className="auth-home" href="/">← Back to AI Mohalla</a>
+    <section className="auth-card" aria-labelledby="auth-title">
+      <span className="eyebrow">A NEIGHBORHOOD OF POSSIBILITY</span>
+      <h1 id="auth-title">{signup ? <>Make room for<br /><em>your next idea.</em></> : <>Welcome<br /><em>back.</em></>}</h1>
+      <p>{signup ? "Create your account to start a goal with Mohalla." : "Sign in to pick up your next goal."}</p>
+      <form onSubmit={submit} aria-busy={busy}>
+        <label htmlFor="email">Email address</label>
+        <input id="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} disabled={busy} />
+        <label htmlFor="password">Password</label>
+        <div className="password-field"><input id="password" type={visible ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} required minLength={12} maxLength={128} aria-describedby="password-hint" value={password} onChange={e => setPassword(e.target.value)} disabled={busy} /><button type="button" aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button></div>
+        <p id="password-hint" className="auth-hint">Use 12–128 characters. A long, unique passphrase works well.</p>
+        {signup && <><label htmlFor="confirm">Confirm password</label><input id="confirm" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} disabled={busy} /></>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <button className="button" type="submit" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
+      </form>
+      <p className="auth-switch">{signup ? "Already have an account?" : "New to Mohalla?"} <a href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create an account"}</a></p>
+    </section>
+  </main>;
+}

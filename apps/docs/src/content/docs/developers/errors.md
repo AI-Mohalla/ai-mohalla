@@ -42,3 +42,7 @@ A run creation database error returns HTTP 503 with a short `detail` message. Th
 This preview has no idempotency keys, automatic retries, or cancellation endpoint. A client timeout does not guarantee a run was never saved. Do not implement blind retries of paid or important tasks without considering duplicate execution.
 
 Provider timeouts, HTTP errors, malformed responses and empty answers become failed runs. Show a useful error to the caller and keep their original goal available for recovery.
+
+## Authentication
+
+HTTP 401 means the session is missing, expired or revoked; sign in again. HTTP 403 rejects an untrusted Origin or cross-site write. HTTP 415 requires `Content-Type: application/json` on writes, including logout. Signup returns 409 if the account cannot be created with that email; try signing in. HTTP 429 on login/signup includes `Retry-After`; wait before retrying. No automatic password recovery is available yet.
