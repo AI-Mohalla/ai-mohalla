@@ -7,6 +7,8 @@ from alembic.config import Config
 from sqlalchemy import create_engine, inspect
 
 from app.config import settings
+from app.persistence.database import Base
+from app.persistence import models  # noqa: F401
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,3 +42,56 @@ def test_offline_migrations_accept_encoded_password(monkeypatch: pytest.MonkeyPa
     config.output_buffer = StringIO()
     command.upgrade(config, "head", sql=True)
     assert "CREATE TABLE capabilities" in config.output_buffer.getvalue()
+
+
+@pytest.mark.parametrize("all_tables", [False, True])
+@pytest.mark.parametrize("active_owner_exists", [False, True])
+def test_adopt_startup_tables_preserves_data(tmp_path, monkeypatch, all_tables, active_owner_exists):
+    from datetime import datetime, timezone
+
+    url = f"sqlite+pysqlite:///{tmp_path / 'startup.db'}"
+    monkeypatch.setattr(settings, "database_url", url)
+    config = migration_config()
+    command.upgrade(config, "0002")
+    engine = create_engine(url)
+    try:
+        if all_tables:
+            Base.metadata.create_all(engine)
+        else:
+            Base.metadata.tables["experiments"].create(engine)
+        with engine.begin() as connection:
+            connection.exec_driver_sql("DROP INDEX ix_experiments_user_id")
+            if active_owner_exists:
+                connection.exec_driver_sql("ALTER TABLE runs ADD COLUMN active_owner VARCHAR(36)")
+                connection.exec_driver_sql("CREATE UNIQUE INDEX uq_runs_active_owner ON runs (active_owner)")
+            connection.execute(Base.metadata.tables["users"].insert().values(
+                id="existing-user", email="existing@example.com", password_hash="test-hash"))
+            connection.execute(Base.metadata.tables["experiments"].insert().values(
+                id="existing-experiment", user_id="existing-user", goal="Preserve this task",
+                config={}, deadline=datetime.now(timezone.utc)))
+        command.upgrade(config, "head")
+        command.check(config)
+        with engine.connect() as connection:
+            assert connection.exec_driver_sql("SELECT goal FROM experiments").scalar_one() == "Preserve this task"
+            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0004"
+    finally:
+        engine.dispose()
+
+
+def test_adoption_rejects_incompatible_existing_table(tmp_path, monkeypatch):
+    url = f"sqlite+pysqlite:///{tmp_path / 'incompatible.db'}"
+    monkeypatch.setattr(settings, "database_url", url)
+    config = migration_config()
+    command.upgrade(config, "0002")
+    engine = create_engine(url)
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE experiments (id VARCHAR(36) PRIMARY KEY)")
+            connection.exec_driver_sql("INSERT INTO experiments (id) VALUES ('keep-me')")
+        with pytest.raises(RuntimeError, match="incompatible columns in experiments"):
+            command.upgrade(config, "head")
+        with engine.connect() as connection:
+            assert connection.exec_driver_sql("SELECT id FROM experiments").scalar_one() == "keep-me"
+            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0002"
+    finally:
+        engine.dispose()

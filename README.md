@@ -99,6 +99,8 @@ Open http://localhost:4321. This app requires Node.js 22.23.4 or later. Use `pnp
 
 Open `/app` for text tasks, `/app/history` for saved tasks, and `/app/labs` for explicit comparisons. The homepage remains public; workspace records are account-owned. Apply migration `0003` before starting an existing database. Development table creation does not add the new `runs.active_owner` column.
 
+If an upgrade from `0002` fails with `relation "experiments" already exists`, development startup may have created the new tables before Alembic recorded them. Deploy the updated migration and rerun `uv run alembic upgrade head` from `apps/api`. Migration `0003` validates and adopts matching existing tables, preserves their records, and creates missing tables, indexes and the task admission column. It stops with a schema mismatch error if existing columns or required constraints differ. Review that mismatch before proceeding. Alembic must complete the migration to advance its revision.
+
 Tasks remain synchronous and support an optional `Idempotency-Key` header. One task can run per account at a time. Saved details include the requested/reported model, adapter, configuration, usage (including unknown values), and attempt outcome. Expired interrupted tasks are reconciled when records are read or the worker runs; they are never automatically reissued.
 
 Labs needs a dedicated worker in a third terminal, using the **same environment and database as the API**:
