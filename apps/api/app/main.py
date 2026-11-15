@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.router import api_router
 from app.config import settings
@@ -54,3 +55,16 @@ async def validation_error(request: Request, exc: RequestValidationError):
         {"loc": list(error["loc"]), "msg": error["msg"], "type": error["type"]}
         for error in exc.errors()
     ]})
+
+
+@app.middleware("http")
+async def private_response_cache(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/v1/runs", "/v1/labs")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(SQLAlchemyError)
+async def persistence_error(request: Request, exc: SQLAlchemyError):
+    return JSONResponse(status_code=503, content={"detail": "Saved records are temporarily unavailable. Check history before resubmitting."}, headers={"Cache-Control": "no-store"})

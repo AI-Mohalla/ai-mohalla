@@ -67,9 +67,115 @@ List Capabilities
 | --- | --- | --- |
 | `200` | Successful Response | array of [CapabilityOut](#capabilityout) |
 
+### GET /v1/labs
+
+Listing
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `limit` | query | No | integer | Minimum: 1; Maximum: 100; Default: `20` |
+| `cursor` | query | No | string or null | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ComparisonPage](#comparisonpage) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/labs
+
+Create
+
+Request body: [ComparisonCreate](#comparisoncreate) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `202` | Successful Response | [ComparisonOut](#comparisonout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/labs/candidates
+
+Candidates
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [CandidatePage](#candidatepage) |
+
+### GET /v1/labs/{identifier}
+
+Detail
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `identifier` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ComparisonOut](#comparisonout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/labs/{identifier}/cancel
+
+Cancel
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `identifier` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ComparisonOut](#comparisonout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/labs/{identifier}/executions/{execution_id}/assessments
+
+Assess
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `identifier` | path | Yes | string | — |
+| `execution_id` | path | Yes | string | — |
+
+Request body: [AssessmentCreate](#assessmentcreate) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ExecutionOut](#executionout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/labs/{identifier}/export
+
+Export
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `identifier` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/runs
+
+List Runs
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `limit` | query | No | integer | Minimum: 1; Maximum: 100; Default: `20` |
+| `cursor` | query | No | string or null | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [RunPage](#runpage) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
 ### POST /v1/runs
 
 Create Run
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `idempotency-key` | header | No | string or null | — |
 
 Request body: [RunCreate](#runcreate) (`application/json`; required).
 
@@ -78,11 +184,71 @@ Request body: [RunCreate](#runcreate) (`application/json`; required).
 | `200` | Successful Response | [RunOut](#runout) |
 | `401` | Sign-in required | — |
 | `403` | Untrusted write origin | — |
+| `409` | Request already active or conflicting identity | — |
 | `415` | JSON required | — |
 | `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
 | `503` | Run persistence unavailable | — |
 
+### GET /v1/runs/{run_id}
+
+Get Run
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `run_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [RunOut](#runout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
 ## Schemas
+
+## AssessmentCreate
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `kind` | Yes | string | Allowed: `"human"`, `"valid_json"`, `"required_phrases"` |
+| `rating` | No | string or null | — |
+| `notes` | No | string | Maximum length: 4000; Default: `""` |
+| `phrases` | No | array of string | — |
+
+## AssessmentOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `kind` | Yes | string | — |
+| `value` | Yes | object | — |
+| `version` | Yes | string | — |
+| `author_id` | Yes | string | — |
+| `created_at` | Yes | string | — |
+
+## Candidate
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `capability_id` | Yes | string | Minimum length: 1; Maximum length: 64 |
+| `instructions` | No | string | Maximum length: 4000; Default: `""` |
+
+## CandidateOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `name` | Yes | string | — |
+| `model` | Yes | string | — |
+| `provider` | Yes | string | — |
+| `mode` | Yes | string | — |
+| `supported_settings` | Yes | array of string | — |
+| `max_output_tokens` | Yes | integer | — |
+
+## CandidatePage
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `items` | Yes | array of [CandidateOut](#candidateout) | — |
+| `mode` | Yes | string | — |
 
 ## CapabilityOut
 
@@ -97,12 +263,66 @@ Request body: [RunCreate](#runcreate) (`application/json`; required).
 | `quality_tier` | Yes | integer | — |
 | `available` | Yes | boolean | — |
 
+## ComparisonCreate
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `goal` | Yes | string | Minimum length: 1; Maximum length: 20000 |
+| `candidates` | Yes | array of [Candidate](#candidate) | — |
+| `repetitions` | No | integer | Minimum: 1.0; Maximum: 3.0; Default: `1` |
+| `max_output_tokens` | No | integer | Minimum: 1.0; Maximum: 4096.0; Default: `2048` |
+
+## ComparisonOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `goal` | Yes | string | — |
+| `status` | Yes | string | — |
+| `created_at` | Yes | string | — |
+| `config` | Yes | object | — |
+| `cancel_requested` | Yes | boolean | — |
+| `deadline` | Yes | string | — |
+| `lease_until` | Yes | string or null | — |
+| `executions` | Yes | array of [ExecutionOut](#executionout) | — |
+
+## ComparisonPage
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `items` | Yes | array of [ComparisonSummary](#comparisonsummary) | — |
+| `next_cursor` | Yes | string or null | — |
+
+## ComparisonSummary
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `goal` | Yes | string | — |
+| `status` | Yes | string | — |
+| `created_at` | Yes | string | — |
+
 ## Credentials
 
 | Field | Required | Type | Details |
 | --- | --- | --- | --- |
 | `email` | Yes | string | Minimum length: 3; Maximum length: 254 |
 | `password` | Yes | string | Minimum length: 12; Maximum length: 128 |
+
+## ExecutionOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `ordinal` | Yes | integer | — |
+| `configuration` | Yes | object | — |
+| `status` | Yes | string | — |
+| `output` | Yes | string | — |
+| `error` | Yes | string or null | — |
+| `metadata` | Yes | object | — |
+| `started_at` | Yes | string or null | — |
+| `finished_at` | Yes | string or null | — |
+| `assessments` | Yes | array of [AssessmentOut](#assessmentout) | — |
 
 ## HTTPValidationError
 
@@ -125,11 +345,32 @@ Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
 
 | Field | Required | Type | Details |
 | --- | --- | --- | --- |
+| `goal` | No | string | Default: `""` |
+| `preference` | No | string | Default: `"balanced"` |
+| `created_at` | No | string or null | — |
+| `execution` | No | [ExecutionOut](#executionout) or null | — |
 | `run_id` | Yes | string | — |
 | `status` | Yes | string | — |
 | `output` | Yes | string | — |
 | `error` | No | string or null | — |
 | `trace` | No | [TraceOut](#traceout) or null | — |
+
+## RunPage
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `items` | Yes | array of [RunSummary](#runsummary) | — |
+| `next_cursor` | Yes | string or null | — |
+
+## RunSummary
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `run_id` | Yes | string | — |
+| `goal` | Yes | string | — |
+| `status` | Yes | string | — |
+| `created_at` | Yes | string | — |
+| `preview` | Yes | string | — |
 
 ## TraceOut
 

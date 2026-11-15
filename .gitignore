@@ -9,6 +9,7 @@ credentials.json
 
 # Local-only documentation
 local_docs/
+.vibe-wise/
 
 # Local SQLite
 *.db

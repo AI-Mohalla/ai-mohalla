@@ -19,6 +19,11 @@ The [application context](../AI_Mohalla_Application_Context.md) remains the prod
 6. [Initial slice plan](plans/00-skeleton.md): preserved scope and acceptance criteria for the foundation.
 7. [Orchestration core plan](plans/01-orchestration-core.md): product intent, target backend pipelines, production gates and phased implementation; Steps 1 and 2A are implemented.
 8. [Roadmap](roadmap.md): implemented scope and future development areas.
+9. [Integrated platform prototype plan](plans/02-integrated-platform-v0.1.md): task workspace, shared execution foundation, Experiment Labs, milestone gates and deferred research protocol; proposed, not implemented.
+
+## Product research
+
+[Product directions research — 13 November 2026](research/2026-11-13-product-directions.md) preserves the earlier commercial landscape and twelve product hypotheses. The clarified direction is an integrated prototype with Experiment Labs, captured in [Plan 02](plans/02-integrated-platform-v0.1.md); the report's commercial shortlist is background rather than the current implementation priority. The application context remains the product source of truth.
 
 Keep durable context and the rationale for significant decisions. Retain useful implementation plans as references and mark their status. Update affected guides with code changes; do not replace developer context with Git history alone. Remove duplicate explanations, temporary audit/review output and disposable screenshots. Test/build results should be freshly checked rather than treated as permanent guarantees in onboarding docs.
 

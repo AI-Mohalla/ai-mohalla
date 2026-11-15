@@ -47,7 +47,7 @@ Check [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) after startup
 
 ## Accounts and sessions
 
-Open `/signup` to create an email/password account, or `/login` to sign in. Passwords require 12–128 characters. Goal submission requires a signed-in session; an interrupted goal is kept in the browser tab while signing in. The header provides sign-out. Sessions last seven days and are revoked on sign-out. New runs store their owner; existing runs remain unowned and no history endpoint is exposed.
+Open `/signup` to create an email/password account, or `/login` to sign in. Passwords require 12–128 characters. Goal submission requires a signed-in session; an interrupted goal is kept in the browser tab while signing in. The header provides sign-out. Sessions last seven days and are revoked on sign-out. New runs store their owner; existing runs remain unowned and are not exposed by account-owned history.
 
 Apply the new migration before restarting an existing API: from `apps/api`, run `uv run alembic upgrade head`. For databases created by development startup without Alembic, first verify that capabilities/runs match migration `0001`, then stamp `0001` before upgrading; do not stamp a schema that has not been verified. Development startup creates missing tables but does not add columns to existing tables.
 
@@ -57,7 +57,7 @@ Auth uses the configured database, including Supabase Postgres when selected; it
 
 `PROVIDER_MODE=mock` deliberately uses the mock adapter even if a provider key exists. To enable live calls, set `PROVIDER_MODE=live`, configure `OPENAI_API_KEY`, and restart the API. Live mode fails configuration validation if credentials are missing; it never substitutes mock output. Existing setups that previously activated live calls by setting only a key must now set the mode explicitly.
 
-`PROVIDER_TIMEOUT_SECONDS` is a per-provider-call timeout (default 60, greater than 0 and at most 120), not a total run deadline. There are no automatic retries. The OpenAI-compatible adapter internally normalizes token usage, safe response identifiers and categorized errors. Missing usage stays unknown; these new metadata fields are not yet stored or exposed in the run API.
+`PROVIDER_TIMEOUT_SECONDS` is a per-provider-call timeout (default 60, greater than 0 and at most 120), not a total run deadline. There are no automatic retries. The OpenAI-compatible adapter internally normalizes token usage, safe response identifiers and categorized errors. Missing usage stays unknown; these metadata fields are persisted in execution records and exposed in owned run details.
 
 `APP_ENV=production` additionally requires live mode, Postgres and an HTTPS provider URL without embedded credentials/query parameters. Startup validates every available catalog entry and rejects unknown/mock providers or missing model identifiers. It does not connect to a model as a readiness probe. Apply migrations and provision the catalog explicitly before startup, from `apps/api`:
 
@@ -94,3 +94,33 @@ pnpm dev
 ```
 
 Open http://localhost:4321. This app requires Node.js 22.23.4 or later. Use `pnpm check` and `pnpm build` to validate it; `pnpm preview` serves the built site with search. For API changes, run `pnpm api:generate` and `pnpm api:check` after installing backend dependencies. See the [docs app README](apps/docs/README.md) for authoring and deployment instructions. No hosted documentation URL is configured yet.
+
+## Integrated workspace and Experiment Labs
+
+Open `/app` for text tasks, `/app/history` for saved tasks, and `/app/labs` for explicit comparisons. The homepage remains public; workspace records are account-owned. Apply migration `0003` before starting an existing database. Development table creation does not add the new `runs.active_owner` column.
+
+Tasks remain synchronous and support an optional `Idempotency-Key` header. One task can run per account at a time. Saved details include the requested/reported model, adapter, configuration, usage (including unknown values), and attempt outcome. Expired interrupted tasks are reconciled when records are read or the worker runs; they are never automatically reissued.
+
+Labs needs a dedicated worker in a third terminal, using the **same environment and database as the API**:
+
+```bash
+cd apps/api
+uv run python -m app.worker
+```
+
+Comparisons persist before execution and continue independently of the browser. The local prototype supports one active comparison per account, 2–3 configurations, 1–3 repetitions, and sequential calls. The default output limit is 2,048 tokens (maximum 4,096); each call is capped at the smaller of 60 seconds and `PROVIDER_TIMEOUT_SECONDS`. The comparison deadline is ten minutes from submission, including queue time. Start one worker initially. With no worker, jobs remain queued until cancellation or deadline recovery. A worker lease expires after 30 seconds without its five-second heartbeat; recovery marks in-flight results uncertain and cancels undispatched work. It does not replay it.
+
+Human assessments, valid-JSON checks, and case-sensitive phrase checks are recorded separately from execution. JSON exports contain permitted task text and outputs; treat them as private. No monetary prices or correctness guarantees are inferred.
+
+### Configure the Anthropic adapter
+
+Set `ANTHROPIC_API_KEY` and an explicit supported `ANTHROPIC_MODEL` in the backend environment, then provision the extra capability:
+
+```bash
+cd apps/api
+uv run python -m app.registry.seed --add-anthropic
+```
+
+This adds `anthropic-general` without overwriting existing catalog entries. Model tiers are configured priors, not benchmark results. Live mode requires credentials for the selected provider; production startup validates all available entries. The Anthropic adapter uses Messages API `2023-06-01`, bounded `max_tokens`, and no retries. OpenAI-compatible models must support Chat Completions with `temperature` and `max_tokens`. The catalog is deliberately operator-curated; unsupported models are not automatically discovered.
+
+The adapter is covered by mocked contract tests. Live provider smoke tests, Postgres concurrency verification, and independent-user acceptance remain release gates; no paid calls are performed by default tests. This is a controlled prototype, not shared paid production hosting.

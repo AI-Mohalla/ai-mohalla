@@ -30,6 +30,7 @@ export function AuthControls() {
     try {
       const r = await fetch("/backend/v1/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       if (!r.ok) throw new Error();
+      for (const key of ["mohalla-goal-draft", "mohalla-labs-draft", "mohalla-owner"]) sessionStorage.removeItem(key);
       window.location.assign("/");
     } catch { setError("Couldn’t sign out. Try again."); } finally { setBusy(false); }
   }

@@ -23,8 +23,8 @@ export default defineConfig({
       sidebar: [
         { label: 'Welcome', link: '/' },
         { label: 'Start here', items: ['start/introduction', 'start/quickstart'] },
-        { label: 'Using Mohalla', items: ['using/your-first-goal', 'using/preferences', 'using/results-and-traces', 'using/examples'] },
-        { label: 'API developers', items: ['developers/quickstart', 'developers/capabilities', 'developers/errors', 'developers/reference'] },
+        { label: 'Using Mohalla', items: ['using/your-first-goal', 'using/preferences', 'using/results-and-traces', 'using/experiment-labs', 'using/examples'] },
+        { label: 'API developers', items: ['developers/quickstart', 'developers/capabilities', 'developers/errors', 'developers/workspace-and-labs', 'developers/reference'] },
         { label: 'Help & expectations', items: ['help/troubleshooting', 'help/current-limitations'] },
       ],
       head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/brand/icon-180.png' } }],

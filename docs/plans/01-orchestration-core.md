@@ -2,7 +2,9 @@
 
 ## Intent and status
 
-The product's differentiator is **selecting and coordinating suitable capabilities for a goal, with defensible trade-offs and useful transparency**. The platform must eventually demonstrate better task outcomes or resource use against simpler baselines. Merely calling multiple models, or always choosing the strongest one, does not establish that value.
+The product's candidate differentiator is **selecting and coordinating suitable capabilities for a goal, with defensible trade-offs and useful transparency**. The platform must eventually demonstrate better task outcomes or resource use against simpler baselines. Merely calling multiple models, or always choosing the strongest one, does not establish that value.
+
+**Priority clarification — 13 November 2026:** [Plan 02](02-integrated-platform-v0.1.md) defines the immediate integrated prototype track: task workspace and Experiment Labs over shared execution infrastructure. This plan remains the production engineering reference; its release and safety gates are unchanged. Local prototype slices may precede the remaining production scope, but Labs must not bypass shared execution, ownership or applicable spending controls.
 
 The [product context](../../AI_Mohalla_Application_Context.md) remains authoritative. This plan defines the proposed target architecture and incremental delivery. **Step 1 and Step 2A are implemented; Step 2B and later gates remain planned.** The existing service remains a development skeleton; the production gates in this plan are not yet satisfied.
 
@@ -89,7 +91,7 @@ Runtime is explicit: development/mock is the default, live requires credentials,
 
 The pipeline captures an immutable, normalized, digest-validated `catalog-v1` metadata snapshot before selection and attaches its revision to the internal routing decision. This is a request-scoped content identity, not persisted historical catalog versions. Credentials/settings are outside the snapshot; evidence remains declared tiers rather than observed measurements.
 
-Provider results now normalize optional usage and safe response metadata; errors carry categories, delivery state and optional Retry-After. Unknown usage remains unknown, timeouts do not imply safe retry, and no recovery is enabled. Result metadata and full snapshots are not yet stored/exposed in public responses. See [implemented contract details](../architecture.md#provider-and-snapshot-contracts).
+Provider results now normalize optional usage and safe response metadata; errors carry categories, delivery state and optional Retry-After. Unknown usage remains unknown, timeouts do not imply safe retry, and no recovery is enabled. The v0.1 slice now stores selected configuration and result metadata in owned execution records; full ranked decisions/catalog history remain future work. See [implemented contract details](../architecture.md#provider-and-snapshot-contracts).
 
 **Step 2B remains required:** explicit modality/context/operation support, per-provider configuration eligibility before ranking, versioned prices/measurements with freshness/unknown-value policy, and historical catalog persistence coordinated with the durable storage design. Current 2A startup checks do not replace these constraints or production release gates.
 
@@ -155,7 +157,7 @@ Store dataset, registry, model, prompt and policy versions so comparisons can be
 | 6 — Production release | Deployment, CI, migration/rollback, readiness, observability, retention and controlled policy rollout | Release checklist below passes in staging; documented rollback and on-call recovery drills. |
 | 7 — Workflows/tools | Explicit step graph, typed inputs/outputs, permissioned tools and compensation boundaries | Single-step production gates stable first; bounded DAG execution, tool authorization and side-effect tests before release. |
 
-Each step is a reviewable implementation slice, not a scaffold of empty modules. Split a large step into small PRs while preserving its admission/security gates. The next slice is Step 2B, followed by durable storage/admission before enabling recovery. No production release is implied by 2A's stricter runtime configuration.
+Each step is a reviewable implementation slice, not a scaffold of empty modules. Split a large step into small PRs while preserving its admission/security gates. The next production engineering slice is Step 2B, followed by durable storage/admission before enabling recovery; immediate prototype work follows Plan 02. No production release is implied by 2A's stricter runtime configuration.
 
 ## Production release checklist — required, not implemented yet
 

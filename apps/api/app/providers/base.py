@@ -41,6 +41,7 @@ class CompletionRequest(BaseModel):
     prompt: str
     model_id: str
     capability_name: str
+    max_output_tokens: int = Field(default=2048, ge=1, le=4096)
 
 
 class TokenUsage(BaseModel):

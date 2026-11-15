@@ -36,3 +36,23 @@ Preference buttons have a distinct selected state and are at least 44px tall on 
 ## Review after changes
 
 Build the frontend, then check desktop, tablet and narrow mobile layouts for overflow, clipped labels and cramped controls. Exercise starter prompts, all preference states, loading/errors, copy and trace expansion. A successful build alone does not verify those interactions.
+
+
+## Integrated workspace v0.1
+
+The public homepage hands task drafts to `/app`. Authenticated navigation contains New task, Task history and Experiment Labs, with account/appearance controls in a common header. A desktop sidebar becomes a modal drawer below 760px; Escape dismisses it and returns focus. The app uses the existing semantic colors, logo assets and font system.
+
+| Screen | Main content and states |
+| --- | --- |
+| `/app` | Goal composer, priority controls, starters; draft, submitting, validation/connection error, ambiguous-response status check |
+| `/app/history` | Paginated owned task cards; loading, empty, error/reload, populated |
+| `/app/tasks/[id]` | Stored goal/answer, copy, details, explicit comparison draft; running, success, failed/unknown, legacy missing metadata, not found |
+| `/app/labs` | Paginated comparisons; empty/new comparison, loading, error, saved results |
+| `/app/labs/new` | Task → candidates → review; explicit counts/limits, mock/live notice, unsupported/unavailable configuration error |
+| `/app/labs/[id]` | Call counts and per-output status; queued, running, partial, succeeded, failed, cancelled, interrupted; assessment/check history and export |
+
+Shared UI primitives are heading, status badge, notice, output/copy controls, metadata details, history cards and assessments. Outputs are rendered as text, never injected HTML. Different execution/evaluation states must remain distinct. Full outputs are side by side above 1100px; below that, keyboard-operable candidate tabs prevent squeezed columns. Repetitions remain individually inspectable.
+
+The task interface never asks for models. Labs deliberately does, previews the effective user prompt, and discloses adapter-level system/sampling differences. Duplicate comparison and Compare this task create drafts, not executions. Auth redirects preserve only validated internal `/app` destinations. Drafts use session storage; ownership changes/sign-out clear account-related draft state. Theme preference is independent.
+
+Acceptance checks include 390px mobile overflow, drawer Escape/focus, candidate tabs, long output wrapping, dark/light appearance, saved-task reopening, explicit mock labels and preserved partial results. Remaining independent-user testing is tracked in Plan 02.

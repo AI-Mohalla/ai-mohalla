@@ -1212,3 +1212,57 @@ landscape continues to change.**
 
 **The central vision is simple: instead of users choosing the AI, AI
 Mohalla should help choose the right AI for the user's goal.**
+
+------------------------------------------------------------------------
+
+# 42. Integrated Prototype Development Direction — 13 November 2026
+
+This dated clarification preserves the integrated platform vision above
+while defining the current direction. It describes intent, not implemented
+features or demonstrated advantages.
+
+AI Mohalla is intended to serve three audiences:
+
+- **End users:** accomplish tasks without managing the underlying models.
+- **Developers:** integrate capabilities and workflows through a consistent
+  interface.
+- **AI systems researchers:** design, execute, inspect and reproduce
+  comparisons of models and execution strategies.
+
+Experimentation is a major platform capability, not its sole purpose. Task
+execution and research should share suitable infrastructure while exposing
+different controls. Regular users request outcomes; researchers explicitly
+configure experiments.
+
+The candidate differentiator is **task execution informed by reproducible
+evaluation evidence**. It remains a hypothesis. Provider breadth, multiple
+agents and the number of audiences do not by themselves establish an
+advantage over existing platforms.
+
+Development should begin with a working **integrated prototype v0.1**:
+a task workspace and history, a shared execution foundation, a small
+multi-provider catalogue, and Experiment Labs for explicit comparisons.
+Experimentation should be built into the foundation without becoming a
+prerequisite for a usable product. Normal task users express outcomes;
+Labs users explicitly choose permitted experimental configurations.
+
+The immediate milestone is a complete task flow with trustworthy execution
+records. The prototype then adds a second provider and saved comparisons
+through the same backend. Subscriptions, broad provider expansion and
+general autonomous workflows are deferred.
+
+Once the basic product works, controlled experiments can compare direct
+execution, simple routing, fixed single-model workflows and heterogeneous
+capability assignments. Automatic decomposition and adaptive selection
+follow only when simpler baselines and reliable evaluation exist. Choosing
+direct execution remains a valid outcome.
+
+The initial researcher capability should support permitted datasets brought
+by the researcher. Private user activity is not automatically a research
+dataset, and experimental findings must not silently change live policies.
+
+The contributor [integrated prototype plan](docs/plans/02-integrated-platform-v0.1.md)
+defines the phased product implementation, completion gates and a deferred
+experimental protocol. The [orchestration core plan](docs/plans/01-orchestration-core.md)
+retains the requirements for production execution and release. Neither
+plan implies that its proposed features have already been built.

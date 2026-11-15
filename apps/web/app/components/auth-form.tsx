@@ -4,6 +4,10 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const signup = mode === "signup";
+  function destination() {
+    const next = new URLSearchParams(window.location.search).get("next") || "/app";
+    return /^\/app(?:\/[^\\?#]*)?(?:\?[^\\#]*)?$/.test(next) ? next : "/app";
+  }
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -13,7 +17,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const pending = useRef(false);
   useEffect(() => {
     fetch("/backend/v1/auth/me", { cache: "no-store" }).then(r => {
-      if (r.ok) window.location.replace("/#workspace");
+      if (r.ok) window.location.replace(destination());
     }).catch(() => {});
   }, []);
   async function submit(event: FormEvent) {
@@ -30,7 +34,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         const data = await response.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : response.status === 422 ? "Enter a valid email and a password between 12 and 128 characters." : "We couldn’t connect to Mohalla. Please try again.");
       }
-      window.location.replace("/#workspace");
+      window.location.replace(destination());
     } catch (err) {
       setError(err instanceof TypeError ? "We couldn’t reach Mohalla. Check your connection and try again." : err instanceof Error ? err.message : "Please try again.");
     } finally { pending.current = false; setBusy(false); }
@@ -51,7 +55,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="button" type="submit" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
       </form>
-      <p className="auth-switch">{signup ? "Already have an account?" : "New to Mohalla?"} <a href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create an account"}</a></p>
+      <p className="auth-switch">{signup ? "Already have an account?" : "New to Mohalla?"} <a href={signup ? "/login" : "/signup"} onClick={event => { event.preventDefault(); window.location.assign(`${signup ? "/login" : "/signup"}?next=${encodeURIComponent(destination())}`); }}>{signup ? "Sign in" : "Create an account"}</a></p>
     </section>
   </main>;
 }

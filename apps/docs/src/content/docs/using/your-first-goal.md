@@ -7,7 +7,7 @@ Create an account using **Sign up**, or choose **Sign in** if you already have o
 
 ## Start with the outcome
 
-In **What would you like to accomplish?**, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.
+Open the workspace and, in **Your goal**, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.
 
 Instead of “summarize,” try:
 
@@ -31,14 +31,14 @@ Prompt shortcuts in the composer and starter cards below it fill the goal field 
 
 ## Read and check the outcome
 
-The answer appears under the result area. Use **Copy answer** to copy the text. Expand **Behind the answer** to inspect what was selected and why.
+The answer opens on its own saved task page. Use **Copy answer** to copy the text. Expand **Behind the answer** to inspect what was selected and why.
 
 Check the result yourself, especially when details matter. The current evaluation step does not independently verify correctness. If the result is labeled **Demo response**, it came from the mock adapter, not a live model.
 
-Choose **New goal** to clear the current answer and start with an empty composer. Copy anything you want to keep first.
+Choose **New task** to return to the composer. The previous answer remains available in **Task history**.
 
 ## Improve the next request
 
 Each submission is a new run. There is no conversation memory: include the previous answer and any additional context yourself when asking for a revision. Try adding your audience, desired format, relevant constraints, and source material.
 
-If a run fails, your goal stays in the form. Follow [troubleshooting](/help/troubleshooting/) before retrying repeatedly.
+Connection failures preserve the draft. A completed failed run retains its goal and error in history. Follow [troubleshooting](/help/troubleshooting/) before retrying repeatedly.

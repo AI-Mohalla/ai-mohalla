@@ -65,6 +65,7 @@ class OpenAICompatibleAdapter:
                 {"role": "user", "content": request.prompt},
             ],
             "temperature": 0.3,
+            "max_tokens": request.max_output_tokens,
         }
         try:
             async with asyncio.timeout(settings.provider_timeout_seconds):

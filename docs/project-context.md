@@ -20,11 +20,13 @@ Step 2A adds immutable digest-validated catalog snapshots and typed internal pro
 
 The two seeded catalog entries, Mohalla Fast and Mohalla Strong, have different metadata and configurable models. Quality selects Strong; speed, cost and balanced select Fast with the current seeds. These are static tiers, not benchmarked quality, measured price or service-level guarantees.
 
-Run-history APIs, a second provider, real fallback, measured evaluation, tools, agents, multi-step workflows, billing and production deployment are not implemented. The [roadmap](roadmap.md) tracks these areas; the [initial slice plan](plans/00-skeleton.md) preserves the original scope and acceptance criteria.
+Owned history, shared execution records, a mocked-contract-tested Anthropic adapter, and saved worker-backed Labs comparisons are implemented for the local prototype. Live provider validation and Postgres concurrency verification remain outstanding. Real fallback, measured routing quality, tools, agents, multi-step workflows, billing and production deployment are not implemented. The [roadmap](roadmap.md) tracks these areas; the [initial slice plan](plans/00-skeleton.md) preserves the original scope and acceptance criteria.
 
 Email/password signup, login, revocable seven-day cookie sessions and ownership of new runs are implemented. See the root README for migration and hosting requirements. Email verification/recovery and developer API keys remain planned.
 
 ## Reading and first-run path
+
+**Current development priority:** [Plan 02 — Integrated platform prototype v0.1](plans/02-integrated-platform-v0.1.md) completes shared execution records, task history, a second provider and Experiment Labs using the same backend. Experimentation is a major feature alongside normal task execution; controlled orchestration research follows the working prototype. The long-term audiences include AI systems researchers, but differentiation remains unproven. Plan 01 retains production release requirements. This planning update implements no new application behaviour.
 
 1. Read the product context, then this guide to distinguish the vision from implemented behavior.
 2. Follow the root README from a fresh database. Apply migrations before starting the API. Use `APP_ENV=development`, `PROVIDER_MODE=mock` and SQLite first so onboarding does not depend on hosted credentials.
@@ -52,7 +54,7 @@ When a decision changes, update its rationale and affected guides in the same PR
 - Startup table creation does not record an Alembic revision. Review an existing database before adopting migration tracking; never blindly apply the initial migration over its tables.
 - Seeding only fills an entirely empty capability table. Updating model environment variables does not modify existing capability rows.
 - A failed execution normally returns HTTP 200 with `status: failed`; database failures during a run return 503. Clients must handle both transport status and run status.
-- `/health` reports application liveness, not database or model-provider readiness. Run history is persisted but has no retrieval endpoint yet.
+- `/health` reports application liveness, not database or model-provider readiness. Owned run list/detail endpoints and workspace history expose saved results; unowned legacy rows remain private.
 - A Supabase `tenant/user not found` error requires checking the exact host and project-qualified username from its Connect dialog. Follow the root README; keep credentials out of docs and commits.
 - The root `.env` is explicitly loaded by Python. Configure Next.js proxy settings in its environment as described in the architecture guide.
 - Provider keys remain on the backend. Development tests and public docs must not embed real credentials or require paid calls by default.

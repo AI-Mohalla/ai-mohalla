@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     provider_timeout_seconds: float = Field(default=60, gt=0, le=120)
     openai_api_key: str = Field(default="", repr=False)
     openai_base_url: str = Field(default="https://api.openai.com/v1", repr=False)
+    anthropic_api_key: str = Field(default="", repr=False)
+    anthropic_model: str = ""
     mohalla_fast_model: str = "gpt-4o-mini"
     mohalla_strong_model: str = "gpt-4o"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
@@ -35,7 +37,7 @@ class Settings(BaseSettings):
             if make_url(self.sqlalchemy_database_url).get_backend_name() != "postgresql":
                 raise ValueError("Production requires a Postgres DATABASE_URL.")
         if self.provider_mode == "live":
-            if not self.openai_api_key.strip():
+            if not self.openai_api_key.strip() and not self.anthropic_api_key.strip():
                 raise ValueError("Live mode requires OPENAI_API_KEY.")
             try:
                 url = urlsplit(self.openai_base_url)
