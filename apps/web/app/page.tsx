@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Preference = "quality" | "speed" | "cost" | "balanced";
@@ -25,6 +27,7 @@ function Logo() {
 }
 function Arrow() { return <Icon name="arrow" />; }
 export default function HomePage() {
+  const router = useRouter();
   const [goal, setGoal] = useState("");
   const [preference, setPreference] = useState<Preference>("balanced");
   const [theme, setTheme] = useState<Theme>("system");
@@ -34,7 +37,7 @@ export default function HomePage() {
   useEffect(() => {
     try {
       const draft = sessionStorage.getItem("mohalla-goal-draft");
-      if (draft) { const saved = JSON.parse(draft); setGoal(saved.goal || ""); if (["quality", "speed", "cost", "balanced"].includes(saved.preference)) setPreference(saved.preference); sessionStorage.removeItem("mohalla-goal-draft"); }
+      if (draft) { const saved = JSON.parse(draft); setGoal(saved.goal || ""); if (["quality", "speed", "cost", "balanced"].includes(saved.preference)) setPreference(saved.preference);  }
     } catch {}
     try { const saved = localStorage.getItem("mohalla-theme"); if (saved === "light" || saved === "dark") setTheme(saved); } catch {}
     if (!("IntersectionObserver" in window)) return;
@@ -51,7 +54,7 @@ export default function HomePage() {
   }
   function start(text?: string) {
     try { sessionStorage.setItem("mohalla-goal-draft", JSON.stringify({goal: text ?? goal, preference})); } catch {}
-    window.location.assign("/app");
+    router.push("/app");
   }
   async function onSubmit(event: FormEvent) { event.preventDefault(); start(goal); }
   return <div id="top">
@@ -59,7 +62,7 @@ export default function HomePage() {
     <header className="site-header" onKeyDown={event => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButton.current?.focus(); } }}>
       <div className="navigation wrap"><Logo />
         <nav className={menuOpen ? "main-nav is-open" : "main-nav"} id="main-nav" aria-label="Main navigation">
-          <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a><a href="#examples" onClick={() => setMenuOpen(false)}>Examples</a><a href={docsUrl}>Docs <Arrow /></a>
+          <Link href="/app" onClick={() => setMenuOpen(false)}>Workspace</Link><a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a><a href="#examples" onClick={() => setMenuOpen(false)}>Examples</a><a href={docsUrl}>Docs <Arrow /></a>
         </nav>
         <div className="nav-actions"><ThemePicker value={theme} onChange={changeTheme} /><AuthControls /><button ref={menuButton} className="menu-button" aria-expanded={menuOpen} aria-controls="main-nav" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? "close" : "menu"} /></button></div>
       </div>
@@ -70,10 +73,10 @@ export default function HomePage() {
         <div className="workspace" id="workspace" tabIndex={-1}>
           <form className="composer" onSubmit={onSubmit}>
             <div className="composer-heading"><label htmlFor="goal">What would you like to accomplish?</label><span className="composer-mark"><Icon name="spark" /></span></div>
-            <textarea ref={input} id="goal" value={goal} onChange={event => setGoal(event.target.value)} placeholder="Describe your goal. Add any context or format you have in mind…" required maxLength={20000} aria-describedby="goal-hint priority-description" />
+            <textarea ref={input} id="goal" value={goal} onChange={event => setGoal(event.target.value)} placeholder="Describe your goal. Add any context or format you have in mind…" maxLength={20000} aria-describedby="goal-hint priority-description" />
             <div className="prompt-shortcuts" aria-label="Prompt starters">{examples.map(item => <button type="button" key={item.tag} onClick={() => start(item.text)}><Icon name={item.icon} />{item.tag === "Explain" ? "Explain a concept" : item.tag === "Summarize" ? "Summarize text" : "Help with code"}</button>)}</div>
             <div className="composer-meta"><span id="goal-hint">A little context makes a better starting point.</span><span>{goal.length.toLocaleString()} / 20,000</span></div>
-            <div className="composer-controls"><fieldset><legend>What matters most?</legend><div className="preferences">{preferences.map(item => <button key={item.id} type="button" aria-pressed={preference === item.id} onClick={() => setPreference(item.id)}><Icon name={item.icon} />{item.label}</button>)}</div></fieldset><button className="button submit" type="submit" disabled={!goal.trim()}>Open workspace<Arrow /></button></div>
+            <div className="composer-controls"><fieldset><legend>What matters most?</legend><div className="preferences">{preferences.map(item => <button key={item.id} type="button" aria-pressed={preference === item.id} onClick={() => setPreference(item.id)}><Icon name={item.icon} />{item.label}</button>)}</div></fieldset><button className="button submit" type="submit">Open workspace<Arrow /></button></div>
           </form>
           <p className="preference-hint" id="priority-description">{preferences.find(item => item.id === preference)?.description}</p>
         </div>
@@ -86,6 +89,6 @@ export default function HomePage() {
       <section className="faq section wrap" aria-labelledby="faq-title" data-reveal><div><span className="eyebrow">A LITTLE MORE CLARITY</span><h2 id="faq-title">Good questions.</h2><p>More to explore in the <a href={docsUrl}>documentation <Arrow /></a></p></div><div className="faq-list">{[{ question: "Do I need to choose an AI model?", answer: "No. Describe your goal and choose a priority. Mohalla selects a capability in the backend based on task compatibility and configured quality, speed, and cost tiers." }, { question: "What can I use Mohalla for today?", answer: "You can submit text goals such as explanations, summaries, and coding questions. Each run uses one capability. Create an account or sign in to submit a goal. Saved task history and explicit comparisons are available in the workspace. Agents, tools, and multi-step workflows remain future work." }, { question: "Are responses live or a demo?", answer: "That depends on the server configuration. Demo runs use a mock adapter and are clearly labeled above the answer. Live mode requires a configured provider; it does not silently substitute demo output." }, { question: "Does the cost preference show what I’ll pay?", answer: "No. Cost is a relative catalog tier used for selection, not a measured charge or billing estimate. Quality and speed tiers are configured metadata, not performance guarantees." }].map(item => <FaqItem key={item.question} question={item.question} answer={item.answer} />)}</div></section>
       <section className="closing wrap" data-reveal><Icon name="flower" className="closing-symbol" /><div><h2>Make room for your next idea.</h2><p>A whole mohalla of possibility starts with a goal.</p></div><button className="button" onClick={() => start()}>Start something <Arrow /></button></section>
     </main>
-    <footer className="footer wrap"><div className="footer-top"><div><Logo /><p>A neighborhood of possibility.</p></div><nav aria-label="Footer navigation"><a href="/app">Workspace</a><a href="#how-it-works">How it works</a><a href={docsUrl}>Documentation <Arrow /></a></nav></div><div className="footer-bottom"><span>© {new Date().getFullYear()} AI Mohalla</span><span>Built around your goal.</span><a href="#top">Back to top <Icon name="up" /></a></div></footer>
+    <footer className="footer wrap"><div className="footer-top"><div><Logo /><p>A neighborhood of possibility.</p></div><nav aria-label="Footer navigation"><Link href="/app">Workspace</Link><a href="#how-it-works">How it works</a><a href={docsUrl}>Documentation <Arrow /></a></nav></div><div className="footer-bottom"><span>© {new Date().getFullYear()} AI Mohalla</span><span>Built around your goal.</span><a href="#top">Back to top <Icon name="up" /></a></div></footer>
   </div>;
 }

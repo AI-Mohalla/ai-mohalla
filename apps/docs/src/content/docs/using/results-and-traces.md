@@ -3,7 +3,7 @@ title: "Understand results & traces"
 description: "Read the answer, demo indicator and selection details."
 ---
 
-A completed submission contains a run ID, status, answer text, an optional error, and an optional trace. The interface shows the answer and lets you expand **Behind the answer**.
+A completed submission contains a run ID, status, answer text, an optional error, and an optional trace. The interface shows the answer and lets you expand **Execution details**.
 
 ## The answer and demo indicator
 
@@ -32,6 +32,6 @@ A transport error is different: the API might be unreachable, reject the input, 
 
 ## History and verification
 
-Open **Task history** to reopen an owned result without another model call. **Behind the answer** shows requested/reported model identity and known token counts. Older records show missing metadata rather than invented values. If an execution was interrupted, check its saved status before creating another request.
+Open **Task history** to reopen an owned result without another model call. **Execution details** shows requested/reported model identity and known token counts. Older records show missing metadata rather than invented values. If an execution was interrupted, check its saved status before creating another request.
 
 There is no automatic fact-check, independent reviewer, retry, or live fallback in the current release. Use the trace to understand execution, not as proof that an answer is correct.

@@ -10,9 +10,9 @@ Preferences tell the router which characteristics to prioritize. They are not pr
 | Balanced | `balanced` | Quality, cost, and latency together | Mohalla Fast |
 | Quality | `quality` | Higher quality tier | Mohalla Strong |
 | Speed | `speed` | Lower latency tier | Mohalla Fast |
-| Cost | `cost` | Lower cost tier | Mohalla Fast |
+| Lower cost (Cost on the homepage) | `cost` | Lower cost tier | Mohalla Fast |
 
-Balanced is the default. It can select the same capability as another preference; the system does not need a different model for every button.
+Balanced is the default. It can select the same capability as another preference; the system does not need a different model for every preference.
 
 ## How the choice is made
 

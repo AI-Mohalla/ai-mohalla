@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
 const paths = {
+  history: <><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7" /><path d="M12 7v5l3 2" /></>,
+  labs: <><path d="M9 3h6M10 3v6L4 19a1.3 1.3 0 0 0 1.2 2h13.6a1.3 1.3 0 0 0 1.2-2L14 9V3M7 15h10" /></>,
+  send: <><path d="m5 12 7-7 7 7M12 5v15" /></>,
   arrow: <path d="M6 18 18 6M6 6h12v12" />,
   up: <path d="m6 10 6-6 6 6M12 4v16" />,
   chevron: <path d="m6 9 6 6 6-6" />,

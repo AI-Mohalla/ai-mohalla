@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const router = useRouter();
   const signup = mode === "signup";
   function destination() {
     const next = new URLSearchParams(window.location.search).get("next") || "/app";
@@ -17,7 +20,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const pending = useRef(false);
   useEffect(() => {
     fetch("/backend/v1/auth/me", { cache: "no-store" }).then(r => {
-      if (r.ok) window.location.replace(destination());
+      if (r.ok) router.replace(destination());
     }).catch(() => {});
   }, []);
   async function submit(event: FormEvent) {
@@ -34,13 +37,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         const data = await response.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : response.status === 422 ? "Enter a valid email and a password between 12 and 128 characters." : "We couldn’t connect to Mohalla. Please try again.");
       }
-      window.location.replace(destination());
+      router.replace(destination());
     } catch (err) {
       setError(err instanceof TypeError ? "We couldn’t reach Mohalla. Check your connection and try again." : err instanceof Error ? err.message : "Please try again.");
     } finally { pending.current = false; setBusy(false); }
   }
   return <main className="auth-page">
-    <a className="auth-home" href="/">← Back to AI Mohalla</a>
+    <Link className="auth-home" href="/">← Back to AI Mohalla</Link>
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="eyebrow">A NEIGHBORHOOD OF POSSIBILITY</span>
       <h1 id="auth-title">{signup ? <>Make room for<br /><em>your next idea.</em></> : <>Welcome<br /><em>back.</em></>}</h1>
@@ -55,7 +58,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="button" type="submit" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
       </form>
-      <p className="auth-switch">{signup ? "Already have an account?" : "New to Mohalla?"} <a href={signup ? "/login" : "/signup"} onClick={event => { event.preventDefault(); window.location.assign(`${signup ? "/login" : "/signup"}?next=${encodeURIComponent(destination())}`); }}>{signup ? "Sign in" : "Create an account"}</a></p>
+      <p className="auth-switch">{signup ? "Already have an account?" : "New to Mohalla?"} <a href={signup ? "/login" : "/signup"} onClick={event => { event.preventDefault(); router.push(`${signup ? "/login" : "/signup"}?next=${encodeURIComponent(destination())}`); }}>{signup ? "Sign in" : "Create an account"}</a></p>
     </section>
   </main>;
 }

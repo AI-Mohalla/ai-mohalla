@@ -7,7 +7,7 @@ Create an account using **Sign up**, or choose **Sign in** if you already have o
 
 ## Start with the outcome
 
-Open the workspace and, in **Your goal**, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.
+Choose **Workspace** in the homepage navigation or **Open workspace**, even with an empty prompt. After signing in, describe what you need and what a useful answer should look like. A goal can be up to 20,000 characters after surrounding whitespace is removed. Empty goals are rejected.
 
 Instead of “summarize,” try:
 
@@ -21,17 +21,17 @@ Use the header’s **Color theme** button to choose **Light**, **Dark**, or **Sy
 
 ## Choose what matters most
 
-Select **Balanced**, **Quality**, **Speed**, or **Cost**. You are expressing a priority, not selecting a specific model or setting a hard spending limit. Read [how preferences work](/using/preferences/) for the current behavior.
+Use **Optimize for** to select **Balanced**, **Quality**, **Speed**, or **Lower cost**. You are expressing a priority, not selecting a specific model or setting a hard spending limit. Read [how preferences work](/using/preferences/) for the current behavior.
 
-## Ask Mohalla
+## Send your goal
 
-Select **Ask Mohalla**. Submission is disabled while the run is in progress. A new submission clears the previous result, and your goal remains available if something fails.
+Select the **Send task** arrow. On desktop, Enter also sends; Shift + Enter adds a new line. On touch devices, Enter adds a new line. Submission is disabled while the run is in progress. Your goal remains available if something fails; **Check saved status** reuses the request identity to avoid creating a duplicate.
 
-Prompt shortcuts in the composer and starter cards below it fill the goal field without submitting. Review or complete the suggested text before asking.
+Prompt shortcuts below the workspace composer fill and focus the goal field without submitting. Review or complete the suggested text before asking.
 
 ## Read and check the outcome
 
-The answer opens on its own saved task page. Use **Copy answer** to copy the text. Expand **Behind the answer** to inspect what was selected and why.
+The answer opens on its own saved task page. Use **Copy answer** to copy the text. Expand **Execution details** to inspect what was selected and why.
 
 Check the result yourself, especially when details matter. The current evaluation step does not independently verify correctness. If the result is labeled **Demo response**, it came from the mock adapter, not a live model.
 
@@ -39,6 +39,8 @@ Choose **New task** to return to the composer. The previous answer remains avail
 
 ## Improve the next request
 
-Each submission is a new run. There is no conversation memory: include the previous answer and any additional context yourself when asking for a revision. Try adding your audience, desired format, relevant constraints, and source material.
+Use the **Refine this answer** composer beneath a saved answer to enter your next instruction. The previous goal and answer are included as context; long context is explicitly excerpted to leave room for your instruction. Review your instruction, then select **Send task**. This creates a separate saved run without reloading the application. **Included context** shows the complete submitted request on refinement results. There is no automatic conversation memory beyond the context included with that request. Try adding your audience, desired format, relevant constraints, and source material.
 
-Connection failures preserve the draft. A completed failed run retains its goal and error in history. Follow [troubleshooting](/help/troubleshooting/) before retrying repeatedly.
+Connection failures preserve the draft. A completed failed run retains its goal and error in history. Use **Edit and try again** to adjust the saved goal. Follow [troubleshooting](/help/troubleshooting/) before retrying repeatedly.
+
+The workspace shows your three most recent tasks. Select one to reopen its saved result, or choose **View all** for older work.

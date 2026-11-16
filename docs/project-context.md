@@ -10,7 +10,7 @@ The research direction is how to select and coordinate heterogeneous capabilitie
 
 ## What exists today
 
-The application is a development skeleton with one selected capability per request, a persistent run and an explanatory trace. The Next.js client submits goals to a FastAPI service. Python >=3.12, Pydantic, SQLAlchemy, Alembic and uv form the backend; the frontend uses Next.js 15, React 19, TypeScript and pnpm. Lockfiles record concrete dependency versions.
+The application is a development skeleton with one selected capability per request, a persistent run and an explanatory trace. The Next.js client submits goals to a FastAPI service. Its compact workspace has direct empty-draft entry, client-side task navigation, an auto-growing composer, recent tasks and saved answers. Inline refinement creates a new run with explicit prior-answer context; a shell-scoped result cache avoids redundant fetches after submission. Python >=3.12, Pydantic, SQLAlchemy, Alembic and uv form the backend; the frontend uses Next.js 15, React 19, TypeScript and pnpm. Lockfiles record concrete dependency versions.
 
 Task classification is keyword-based. Routing scores registry metadata, the provider executes once, and evaluation accepts the output unchanged. Explicit `PROVIDER_MODE=mock` (the default) selects demo output even if a key exists. `live` requires configured credentials and never falls back to mock.
 

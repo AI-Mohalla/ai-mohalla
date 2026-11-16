@@ -20,7 +20,7 @@ Public documentation links use `NEXT_PUBLIC_DOCS_URL`; the development fallback 
 
 Typography variables in `apps/web/app/globals.css` keep body copy at 16–18px, supporting text/controls at 14px and compact labels at 12px. Keep secondary text legible against pastel surfaces. Do not shrink text on mobile to make content fit; wrap or stack layouts instead.
 
-Preference buttons have a distinct selected state and are at least 44px tall on desktop and 46px on mobile. Main actions are about 50px tall; copy/recovery actions have 44px minimum targets. Maintain keyboard focus, field labels, a skip link, live status feedback and reduced-motion support.
+Preference buttons have a distinct selected state and are at least 44px tall on desktop and 46px on mobile. Workspace controls are 40px tall on desktop and at least 44px on mobile; keep visual weight compact without reducing touch targets. Maintain keyboard focus, field labels, a skip link, live status feedback and reduced-motion support.
 
 ## Goal interaction
 
@@ -40,7 +40,7 @@ Build the frontend, then check desktop, tablet and narrow mobile layouts for ove
 
 ## Integrated workspace v0.1
 
-The public homepage hands task drafts to `/app`. Authenticated navigation contains New task, Task history and Experiment Labs, with account/appearance controls in a common header. A desktop sidebar becomes a modal drawer below 760px; Escape dismisses it and returns focus. The app uses the existing semantic colors, logo assets and font system.
+The public homepage hands task drafts to `/app`. Workspace navigation and the Open workspace action accept an empty draft; only task execution requires text. Authenticated navigation contains New task, Task history and Experiment Labs, with account/appearance controls in a common header. A desktop sidebar becomes a modal drawer below 760px; Escape dismisses it and returns focus. The app uses semantic color tokens, the supplied logo assets and the local Inter font.
 
 | Screen | Main content and states |
 | --- | --- |
@@ -56,3 +56,13 @@ Shared UI primitives are heading, status badge, notice, output/copy controls, me
 The task interface never asks for models. Labs deliberately does, previews the effective user prompt, and discloses adapter-level system/sampling differences. Duplicate comparison and Compare this task create drafts, not executions. Auth redirects preserve only validated internal `/app` destinations. Drafts use session storage; ownership changes/sign-out clear account-related draft state. Theme preference is independent.
 
 Acceptance checks include 390px mobile overflow, drawer Escape/focus, candidate tabs, long output wrapping, dark/light appearance, saved-task reopening, explicit mock labels and preserved partial results. Remaining independent-user testing is tracked in Plan 02.
+
+## Compact workspace and navigation
+
+The workspace has a small heading, an auto-growing composer, four lightweight prompt shortcuts and up to three recent owned tasks. Use 16px input/output text, 14–15px controls/body support and 13px metadata; avoid decorative microcopy, large introductory artwork and stacked action panels. Mobile uses two columns of prompt shortcuts and compact chrome with 44px touch targets. Desktop Enter submits, Shift + Enter inserts a newline, and IME composition does not submit. Coarse-pointer devices retain Enter for new lines; the Send task icon submits.
+
+Task submission immediately shows the submitted goal and an honest waiting indicator. Internal navigation uses Next.js client routing. A bounded, account-shell-scoped in-memory cache hands the POST result to the saved task page, avoiding a document reload and redundant fetch. Reopening an uncached saved task still checks the API; running tasks poll their saved status. The cache is cleared when the workspace shell unmounts, and is not browser-persisted.
+
+Saved results offer copy and expandable Execution details. The inline refinement composer sends a new run with explicitly bounded prior goal/answer context; its instruction draft is scoped to the parent task, preserved through sign-in and cleared on owner changes/sign-out. There is no automatic conversation memory. Long submitted goals collapse behind View full request. UI-generated refinement envelopes show the latest instruction and expose their complete submitted text under Included context; history uses the same presentation. Failed runs retain edit-and-retry. Labs keeps explicit candidate selection separate.
+
+Use 180–220ms opacity/4px entrance transitions, a small waiting-dot animation and subtle focus feedback. Motion runs only when reduced motion is not requested. Never fabricate tool steps or stream a completed response character by character.

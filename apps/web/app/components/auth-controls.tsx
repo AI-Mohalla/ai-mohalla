@@ -1,7 +1,10 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export function AuthControls() {
+  const router = useRouter();
   const [user, setUser] = useState<{ email: string } | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,12 +33,12 @@ export function AuthControls() {
     try {
       const r = await fetch("/backend/v1/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       if (!r.ok) throw new Error();
-      for (const key of ["mohalla-goal-draft", "mohalla-labs-draft", "mohalla-owner"]) sessionStorage.removeItem(key);
-      window.location.assign("/");
+      for (const key of ["mohalla-goal-draft", "mohalla-labs-draft", "mohalla-refinement-draft", "mohalla-owner"]) sessionStorage.removeItem(key);
+      router.replace("/");
     } catch { setError("Couldn’t sign out. Try again."); } finally { setBusy(false); }
   }
   if (!ready) return <span className="auth-loading" aria-hidden="true" />;
-  if (!user) return <a className="button small" href="/login">Sign in</a>;
+  if (!user) return <Link className="button small" href="/login">Sign in</Link>;
   return (
     <details className="account" ref={account} onKeyDown={event => {
       if (event.key === "Escape" && event.currentTarget.open) {
