@@ -58,13 +58,22 @@ class OpenAICompatibleAdapter:
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
+        system_prompt = (
+            request.system_prompt
+            or "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked."
+        )
+        conversation = (
+            [{"role": "system", "content": system_prompt}, *request.messages]
+            if request.messages
+            else [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": request.prompt},
+            ]
+        )
         payload = {
             "model": request.model_id,
-            "messages": [
-                {"role": "system", "content": "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked."},
-                {"role": "user", "content": request.prompt},
-            ],
-            "temperature": 0.3,
+            "messages": conversation,
+            "temperature": request.temperature if request.temperature is not None else 0.3,
             "max_tokens": request.max_output_tokens,
         }
         try:

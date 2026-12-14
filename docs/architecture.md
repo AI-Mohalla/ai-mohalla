@@ -12,8 +12,10 @@ The [orchestration core plan](plans/01-orchestration-core.md) separates the targ
 | `apps/api/app/domain/` | Domain types and immutable internal routing decisions; no network, database or framework dependencies |
 | `apps/api/app/orchestration/` | Understand the task, select, execute, evaluate and persist |
 | `apps/api/app/registry/` | Capability metadata, seeding and lookup; no model calls |
-| `apps/api/app/providers/` | Provider protocol, mock and OpenAI-compatible adapter |
+| `apps/api/app/providers/` | Provider protocol, mock, OpenAI-compatible, Anthropic and Gemini adapters |
 | `apps/api/app/persistence/` | SQLAlchemy models, engines and sessions |
+| `apps/api/app/workflows/` | Workflow graph schemas, validator, safe expressions/tools, execution engine and templates |
+| `apps/api/app/billing/` | Configurable plans, credit packs, reservation/settlement ledger, Razorpay/sandbox gateway and billing analytics |
 | `apps/api/app/observability/` | Request ID middleware |
 | `apps/api/alembic/` | Database migrations |
 | `apps/api/tests/` | Isolated backend and migration tests |
@@ -102,3 +104,50 @@ The Next.js `/app` shell separates Tasks/History from Experiment Labs. The HTTP 
 The shared service uses synchronous SQLAlchemy sessions owned by the invoking request/worker unit, commits before network awaits, and does not share sessions with heartbeat work. This narrow local implementation is not a scalable async database/worker design. One worker is the supported prototype topology; real Postgres contention and multi-process operation require release testing.
 
 Migration 0003 adds these tables and the task active-owner constraint without rewriting prior run data. Legacy details return null execution metadata. After 180 seconds, task recovery reconciles a stored successful execution into the task projection or marks unresolved work interrupted; it never calls a provider. Provider/runtime changes cannot silently substitute mock/live execution for an admitted Labs snapshot.
+
+## Product foundation (Phase 2)
+
+Migration `0005_product_foundation` adds `subscription_plans`, `user_subscriptions`, `credit_balances`, and `usage_records`. Development startup seeds configurable `free`, `pro`, and `team` plans when empty; account signup and `GET /v1/usage/summary` initialize an active Free plan subscription and starter credit balance per user. Completed `/v1/runs` executions record `usage_records` entries.
+
+`GET /v1/plans`, `GET /v1/usage/summary`, and `GET /v1/runtime/status` provide owner-scoped usage, plan, and safe boolean adapter/payment mode status without exposing provider API keys or payment secrets. `PAYMENT_MODE` defaults to `sandbox`; `PAYMENT_MODE=live` requires Razorpay credentials (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`).
+
+The Next.js `/app` workspace separates **Chat Mode** (`/app`) and **Developer Mode** (`/app/workflows`, built on `@xyflow/react`) with updated navigation (`Home`, `Chat`, `Developer Mode`, `Templates`, `History`, `Experiment Labs`, `Usage & Billing`, `Settings`) and a live sidebar/topbar credit indicator while preserving the landing page, authentication, and Experiment Labs.
+
+## Chat Mode & Intelligent Model Routing (Phase 3)
+
+Migration `0006_chat_and_model_registry` adds `model_registry`, `chat_sessions`, and `chat_messages`. Development startup seeds six models across `openai_compatible`, `anthropic`, and `gemini` with capabilities, strengths, modalities, context windows, latency estimates, and pricing metadata. `POST /v1/runs` and `GET /v1/capabilities` preserve their existing contract while `GET /v1/models` and `/v1/chat/sessions/*` power multi-turn Chat Mode.
+
+1. **Task Understanding (`understand_task`)**: Multi-signal weighted classification identifies `research`, `code`, `architecture`, `analysis`, `writing`, `summarize`, `explain`, and `other`, plus structural complexity (`simple`, `moderate`, `complex`) and secondary capabilities.
+2. **Model Routing (`route_models`, `model-routing-v2`)**: Filters `model_registry` entries by availability, context window, tool support, and live provider credential readiness, then scores candidates across `balanced`, `quality`, `speed`, and `cost` weights plus task specialization fit.
+3. **Multi-Step Orchestration (`ChatOrchestrator`)**: Complex multi-domain requests decompose into sequential steps (e.g., `Research -> Architecture Planning -> Technical Synthesis`), routing each step to an appropriate model and passing upstream step outputs forward.
+4. **Fallback & Validation**: Failed step calls automatically fall back to the next ranked eligible model, record fallback metadata, validate output completeness, record `usage_records`, and persist inspectable `routing_decision` and `execution_trace` JSON on each assistant message.
+
+## Developer Mode & Workflow Execution Engine (Phase 4)
+
+Migration `0007_workflows_and_execution` adds `workflows`, `workflow_versions`, `workflow_nodes`, `workflow_edges`, `workflow_executions`, `node_executions`, and `execution_logs`.
+
+- **Node System**: Supports `input`, `ai_agent` (custom roles, model assignment from `model_registry`, temperature, token limit, timeout, retries, output format), `conditional` (safe declarative condition evaluator, never `eval`/`exec`, bounded feedback loops), `router`, `human_approval` (checkpoint pause/resume), `tool` (`calculator` via safe AST arithmetic, `json_validator`, `document_parser`, SSRF-guarded `http_fetch`), `utility` (`merge_outputs`, `format_template`, `extract_json`, `text_transform`), and `output`.
+- **Graph Validation & Engine**: `validate_workflow_graph` enforces entry/exit nodes, reachability, safe variable references (`{{node_key.output}}`), and rejects unguarded cycles. `run_workflow_execution` executes nodes sequentially with dependency tracking, conditional branching, bounded loops, retries with idempotent credit metering (`charge_node_credits_idempotent`), cancellation, and incremental `ExecutionLogRow` persistence streamed via SSE (`/v1/workflow-executions/{id}/events`).
+- **Marriage Portal Template**: Seeded via `seed_workflow_templates` (`template_slug="marriage-portal"`), importable into any user's workspace (`POST /v1/workflows/templates/marriage-portal/import`) to demonstrate `Input -> Researcher -> Architect -> Developer -> Reviewer -> Conditional -> Output` with genuine feedback-loop revisions.
+
+## Subscriptions, Credits & Payments (Phase 5)
+
+Migration `0008_billing_and_payments` extends `user_subscriptions`, `credit_balances` (`reserved_credits`), and `usage_records`, and adds `credit_transactions` (immutable append-only ledger), `credit_packs`, `payment_records`, and `webhook_events`.
+
+- **Centralized Credit Economy (`app/billing/credits.py`)**: Both Chat Mode and Developer Mode reserve estimated credits atomically (`reserve_credits`) before execution, calculate actual usage from model pricing and platform multiplier (`calculate_model_cost`), settle final credits (`settle_reservation`), and release/refund unused or failed holds (`release_reservation`) without duplicate deductions on retries or negative balances.
+- **Plan Enforcement & Resets (`app/billing/service.py`)**: Backend enforces `max_workflow_nodes`, `max_monthly_workflows`, `max_concurrency`, and `min_plan_tier` model eligibility, and resets monthly credits on period rollover while preserving purchased pack credits.
+- **Payments & Webhooks (`app/billing/gateway.py`, `app/api/billing.py`)**: Supports `RazorpayGateway` (live mode) and `SandboxPaymentGateway` (default `PAYMENT_MODE=sandbox`). Payment verification and `/v1/billing/webhooks/razorpay` validate HMAC-SHA256 signatures server-side and deduplicate events via `webhook_events.event_id`.
+- **Pre-Execution Cost Estimation**: `POST /v1/billing/estimate/chat` and `POST /v1/workflows/validate` surface estimated credit ranges before execution.
+
+## Workflow Templates & Unified Execution History (Phase 6)
+
+Migration `0009_templates_and_history` adds `workflow_templates`, keeping system and private templates separate from user workflows (`workflows` / `workflow_versions`).
+
+- **Seven Executable Templates**: `seed_workflow_templates` populates `ai-research`, `software-development`, `code-review`, `content-creation`, `document-analysis`, `data-analysis`, and `marriage-portal`. Users preview graphs at `/app/templates/[slug]`, import editable copies into Developer Mode (`POST /v1/workflows/templates/{slug}/import`), and save custom workflows as private templates (`POST /v1/workflows/{id}/save-template`).
+- **Unified History & Inspection (`app/api/history.py`)**: `GET /v1/history` aggregates and filters Chat Sessions, Chat Executions, Developer Mode Workflow Executions, Single Runs, and Experiment Labs by type, status, search query, model, and date range using batched lookups rather than per-item queries. Execution inspection (`/app/history/workflows/[id]` and `/app/history/chat/[id]`) preserves exact executed workflow version snapshots and supports `POST /v1/workflow-executions/{id}/rerun` with original or modified inputs.
+
+## Security, production provisioning & observability guarantees (Phase 7)
+
+- **Tenant & Resource Isolation**: Ownership filtering (`owned()` / `user_id`) isolates all workflows, versions, executions, logs, chat sessions, single runs, credit balances, payment records, and private templates to the authenticated session account (`404` on cross-tenant access).
+- **Execution & Input Safety**: Workflow conditions evaluate declaratively without `eval`/`exec` (`workflows/expressions.py`), regex compilation handles syntax errors safely, graphs are bounded at schema validation (`<= 100` nodes, `<= 300` edges), unexpected engine exceptions are logged server-side and sanitized (`"Workflow execution encountered an internal error."`), and `http_fetch` enforces HTTPS-only non-private SSRF checks in live mode.
+- **Production Provisioning**: `python -m app.registry.seed --all` initializes capabilities, models, plans, credit packs, and the 7 system templates after `alembic upgrade head` (`0001`–`0009`) without touching startup behavior in production. Local defaults (`PROVIDER_MODE=mock`, `PAYMENT_MODE=sandbox`) remain strictly separated from live credentials.

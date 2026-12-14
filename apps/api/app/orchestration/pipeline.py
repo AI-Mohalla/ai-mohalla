@@ -4,6 +4,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.billing.service import record_usage
 from app.domain.models import Preference, Run, RunStatus, Trace
 from app.domain.registry import build_registry_snapshot
 from app.orchestration.select import NoAvailableCapabilitiesError, select_capability
@@ -54,6 +55,7 @@ class Orchestrator:
                 raise RequestConflict(existing.run_id, existing.fingerprint != fingerprint)
             raise
         capability, adapter = None, None
+        executed_record: ExecutionRow | None = None
         try:
             capabilities = capabilities_from_rows(self.session)
             configured = [c for c in capabilities if c.available and is_configured(c.provider_key)]
@@ -71,14 +73,33 @@ class Orchestrator:
                 adapter = get_adapter(capability.provider_key)
             except ProviderError:
                 pass
-            record = await execute(self.session, record, adapter)
-            run.output, run.error = record.output, record.error
-            run.status = RunStatus.SUCCEEDED if record.status == "succeeded" else RunStatus.FAILED
-            run.trace.provider_key = record.metadata_json.get("adapter", capability.provider_key)
-            run.trace.latency_ms = record.metadata_json.get("latency_ms", 0)
+            executed_record = await execute(self.session, record, adapter)
+            run.output, run.error = executed_record.output, executed_record.error
+            run.status = RunStatus.SUCCEEDED if executed_record.status == "succeeded" else RunStatus.FAILED
+            run.trace.provider_key = executed_record.metadata_json.get("adapter", capability.provider_key)
+            run.trace.latency_ms = executed_record.metadata_json.get("latency_ms", 0)
         except (ProviderError, NoAvailableCapabilitiesError) as exc:
             run.status, run.error = RunStatus.FAILED, str(exc)
         self._persist(run)
+        if (
+            self.user_id
+            and executed_record is not None
+            and executed_record.status == "succeeded"
+            and capability is not None
+        ):
+            usage = executed_record.metadata_json.get("usage") or {}
+            record_usage(
+                self.session,
+                user_id=self.user_id,
+                source_type="run",
+                source_id=run.id,
+                provider_key=executed_record.metadata_json.get("adapter", capability.provider_key),
+                model_id=capability.model_id,
+                input_tokens=usage.get("input_tokens"),
+                output_tokens=usage.get("output_tokens"),
+                credits_charged=0,
+                is_finalized=True,
+            )
         return run
 
     def _persist(self, run):

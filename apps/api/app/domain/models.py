@@ -18,7 +18,17 @@ class TaskType(StrEnum):
     EXPLAIN = "explain"
     SUMMARIZE = "summarize"
     CODE = "code"
+    RESEARCH = "research"
+    ARCHITECTURE = "architecture"
+    ANALYSIS = "analysis"
+    WRITING = "writing"
     OTHER = "other"
+
+
+class ComplexityLevel(StrEnum):
+    SIMPLE = "simple"
+    MODERATE = "moderate"
+    COMPLEX = "complex"
 
 
 class RunStatus(StrEnum):
@@ -40,8 +50,36 @@ class Capability(BaseModel):
     is_default: bool = False
 
 
+class ModelSpec(BaseModel):
+    """Centralized model registry metadata used by intelligent routing."""
+
+    id: str
+    name: str
+    provider_key: str
+    model_id: str
+    description: str = ""
+    supported_tasks: list[str]
+    strengths: list[str] = Field(default_factory=list)
+    modalities: list[str] = Field(default_factory=lambda: ["text"])
+    context_window: int = Field(default=128_000, ge=1)
+    supports_tools: bool = True
+    input_cost_per_1m_usd: float = Field(default=0.0, ge=0.0)
+    output_cost_per_1m_usd: float = Field(default=0.0, ge=0.0)
+    avg_latency_ms: int = Field(default=1500, ge=1)
+    quality_tier: int = Field(ge=1, le=3)
+    cost_tier: int = Field(ge=1, le=3)
+    latency_tier: int = Field(ge=1, le=3)
+    min_plan_tier: str = "free"
+    available: bool = True
+    is_default: bool = False
+
+
 class TaskUnderstanding(BaseModel):
     task_type: TaskType
+    complexity: ComplexityLevel = ComplexityLevel.SIMPLE
+    requires_multi_step: bool = False
+    secondary_tasks: list[TaskType] = Field(default_factory=list)
+    confidence: float = Field(default=0.75, ge=0.0, le=1.0)
     notes: str = ""
 
 

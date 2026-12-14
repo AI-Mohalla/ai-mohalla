@@ -85,4 +85,15 @@ def get_run(run_id: str, session: Session = Depends(get_session), user: UserRow 
     return run_out(session, owned(session, RunRow, run_id, user.id))
 
 from app.api.labs import labs_router
+from app.api.foundation import foundation_router
+from app.api.chat import chat_router
+from app.api.workflows import workflows_router
+from app.api.billing import billing_router
+from app.api.history import history_router
+
 api_router.include_router(labs_router)
+api_router.include_router(foundation_router)
+api_router.include_router(chat_router)
+api_router.include_router(workflows_router)
+api_router.include_router(billing_router)
+api_router.include_router(history_router)

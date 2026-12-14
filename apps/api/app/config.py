@@ -20,13 +20,21 @@ class Settings(BaseSettings):
     database_url: str = Field(default="sqlite+pysqlite:///./mohalla.db", repr=False)
     app_env: Literal["development", "production"] = "development"
     provider_mode: Literal["mock", "live"] = "mock"
+    payment_mode: Literal["sandbox", "live"] = "sandbox"
     provider_timeout_seconds: float = Field(default=60, gt=0, le=120)
     openai_api_key: str = Field(default="", repr=False)
     openai_base_url: str = Field(default="https://api.openai.com/v1", repr=False)
     anthropic_api_key: str = Field(default="", repr=False)
     anthropic_model: str = ""
+    gemini_api_key: str = Field(default="", repr=False)
+    gemini_model: str = "gemini-2.5-flash"
     mohalla_fast_model: str = "gpt-4o-mini"
     mohalla_strong_model: str = "gpt-4o"
+    razorpay_key_id: str = Field(default="", repr=False)
+    razorpay_key_secret: str = Field(default="", repr=False)
+    razorpay_webhook_secret: str = Field(default="", repr=False)
+    workflow_max_iterations: int = Field(default=5, ge=1, le=20)
+    workflow_max_execution_seconds: float = Field(default=300.0, gt=0, le=900)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     def validate_runtime(self) -> None:
@@ -36,8 +44,21 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires PROVIDER_MODE=live; mock execution is disabled.")
             if make_url(self.sqlalchemy_database_url).get_backend_name() != "postgresql":
                 raise ValueError("Production requires a Postgres DATABASE_URL.")
+        if self.payment_mode == "live":
+            if not (
+                self.razorpay_key_id.strip()
+                and self.razorpay_key_secret.strip()
+                and self.razorpay_webhook_secret.strip()
+            ):
+                raise ValueError(
+                    "Live payment mode requires RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET."
+                )
         if self.provider_mode == "live":
-            if not self.openai_api_key.strip() and not self.anthropic_api_key.strip():
+            if not (
+                self.openai_api_key.strip()
+                or self.anthropic_api_key.strip()
+                or self.gemini_api_key.strip()
+            ):
                 raise ValueError("Live mode requires OPENAI_API_KEY.")
             try:
                 url = urlsplit(self.openai_base_url)

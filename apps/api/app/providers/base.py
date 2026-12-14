@@ -41,7 +41,10 @@ class CompletionRequest(BaseModel):
     prompt: str
     model_id: str
     capability_name: str
-    max_output_tokens: int = Field(default=2048, ge=1, le=4096)
+    max_output_tokens: int = Field(default=2048, ge=1, le=8192)
+    system_prompt: str | None = None
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    messages: list[dict[str, str]] | None = None
 
 
 class TokenUsage(BaseModel):

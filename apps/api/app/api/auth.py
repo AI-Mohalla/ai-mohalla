@@ -14,6 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.billing.service import ensure_user_billing
 from app.config import settings
 from app.persistence.database import get_session
 from app.persistence.models import SessionRow, UserRow
@@ -119,7 +120,9 @@ def signup(body: Credentials, request: Request, response: Response, db: Session 
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "An account could not be created with this email. Try signing in.") from None
-    return start_session(request, response, db, user)
+    out = start_session(request, response, db, user)
+    ensure_user_billing(db, user.id)
+    return out
 
 
 @auth_router.post("/login", response_model=UserOut, dependencies=[Depends(trusted_write), Depends(throttle)])

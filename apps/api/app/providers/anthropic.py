@@ -12,11 +12,24 @@ class AnthropicAdapter:
         if not settings.anthropic_api_key.strip():
             raise ProviderError("Anthropic is not configured.", code=ProviderErrorCode.CONFIGURATION, delivery_state=DeliveryState.NOT_DISPATCHED)
         try:
+            body: dict = {
+                "model": request.model_id,
+                "max_tokens": request.max_output_tokens,
+                "messages": request.messages or [{"role": "user", "content": request.prompt}],
+            }
+            if request.system_prompt:
+                body["system"] = request.system_prompt
+            if request.temperature is not None:
+                body["temperature"] = request.temperature
             async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
-                response = await client.post("https://api.anthropic.com/v1/messages", headers={
-                    "x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01",
-                }, json={"model": request.model_id, "max_tokens": request.max_output_tokens,
-                         "messages": [{"role": "user", "content": request.prompt}]})
+                response = await client.post(
+                    "https://api.anthropic.com/v1/messages",
+                    headers={
+                        "x-api-key": settings.anthropic_api_key,
+                        "anthropic-version": "2023-06-01",
+                    },
+                    json=body,
+                )
                 response.raise_for_status()
                 data = response.json()
         except httpx.HTTPStatusError as exc:

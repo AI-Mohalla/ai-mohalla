@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { ToastProvider } from "./components/ui";
 
 const inter = localFont({
   src: "../node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2",
@@ -12,8 +13,8 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "AI Mohalla",
-  description: "Ask for an outcome. Mohalla chooses the capability.",
+  title: "AI Mohalla — Adaptive Multi-Model AI Orchestration",
+  description: "Describe what you want to accomplish. AI Mohalla routes across specialized models or orchestrates multi-agent workflows.",
   icons: {
     icon: [
       { url: "/brand/ai-mohalla-43-option-05-logo-kit/favicons/favicon.ico" },
@@ -29,7 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("mohalla-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();` }} /></head>
-      <body className={inter.variable}>{children}</body>
+      <body className={inter.variable}>
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }
