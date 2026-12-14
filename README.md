@@ -47,6 +47,14 @@ Check [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) after startup
 
 ## Accounts and sessions
 
+### Vercel frontend and Render API
+
+- Deploy `apps/api` as a Render web service. Use `uv run uvicorn app.main:app --host 0.0.0.0 --port "$PORT"` as its start command. Follow the migration and catalog provisioning commands below for the connected database.
+- In the Vercel project for `apps/web`, set `API_URL` in the Production environment to the Render FastAPI service's public HTTPS origin, such as `https://your-api.onrender.com`. Use the bare origin and redeploy Vercel after saving it.
+- Check `/v1/plans` directly on the Render API and `/backend/v1/plans` on the Vercel site. Both should return JSON with HTTP 200. A direct Render 404 indicates the wrong service or an API deployment missing that route. If Render returns 200 and Vercel returns 404, check the deployed Vercel rewrite target. The workflow templates route also requires a valid sign-in session.
+
+### Sign in
+
 Open `/signup` to create an email/password account, or `/login` to sign in. Passwords require 12–128 characters. Goal submission requires a signed-in session; an interrupted goal is kept in the browser tab while signing in. The header provides sign-out. Sessions last seven days and are revoked on sign-out. New runs store their owner; existing runs remain unowned and are not exposed by account-owned history.
 
 Apply the new migration before restarting an existing API: from `apps/api`, run `uv run alembic upgrade head`. For databases created by development startup without Alembic, first verify that capabilities/runs match migration `0001`, then stamp `0001` before upgrading; do not stamp a schema that has not been verified. Development startup creates missing tables but does not add columns to existing tables.
