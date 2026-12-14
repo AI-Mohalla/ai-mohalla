@@ -113,7 +113,9 @@ Open http://localhost:4321. This app requires Node.js 22.23.4 or later. Use `pnp
 
 ## Integrated workspace and Experiment Labs
 
-Open `/app` for text tasks, `/app/history` for saved tasks, and `/app/labs` for explicit comparisons. The homepage remains public; workspace records are account-owned. Run `uv run alembic upgrade head` before starting an existing database. Migration `0005` adds routing settings, execution attempts and provider quota counters. Development table creation does not add the new `runs.active_owner` column.
+Open `/app` for text tasks, `/app/history` for saved tasks, and `/app/labs` for explicit comparisons. The homepage remains public; workspace records are account-owned. Run `uv run alembic upgrade head` before starting an existing database. Development table creation does not add the new `runs.active_owner` column.
+
+An earlier release used revision `0005` for routing settings, execution attempts, and provider quotas. The current migration chain uses `0005` for plans, subscriptions, credit balances, and usage records. If an old deployment fails in `0008` with `NoSuchTableError: usage_records`, deploy the updated code and rerun the normal upgrade. The updated `0008` creates the missing foundation tables before applying billing changes.
 
 If an upgrade from `0002` fails with `relation "experiments" already exists`, development startup may have created the new tables before Alembic recorded them. Deploy the updated migration and rerun `uv run alembic upgrade head` from `apps/api`. Migration `0003` validates and adopts matching existing tables, preserves their records, and creates missing tables, indexes and the task admission column. It stops with a schema mismatch error if existing columns or required constraints differ. Review that mismatch before proceeding. Alembic must complete the migration to advance its revision.
 

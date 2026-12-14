@@ -1,5 +1,6 @@
 """Credit ledger, reservations, credit packs, Razorpay/sandbox payments, and idempotent webhooks."""
 from alembic import context, op
+from alembic.script import ScriptDirectory
 import sqlalchemy as sa
 
 revision = "0008"
@@ -41,6 +42,15 @@ def _ensure_index(name, table_name, columns, unique=False):
 
 
 def upgrade():
+    if not context.is_offline_mode():
+        inspector = sa.inspect(op.get_bind())
+        foundation_tables = ("subscription_plans", "user_subscriptions", "credit_balances", "usage_records")
+        if any(not inspector.has_table(name) for name in foundation_tables):
+            # The earlier routing release also used revision 0005. Its databases
+            # skipped the product foundation when that revision was replaced.
+            scripts = ScriptDirectory.from_config(context.config)
+            scripts.get_revision("0005").module.upgrade()
+
     _ensure_column("user_subscriptions", sa.Column("gateway_subscription_id", sa.String(128), nullable=True))
     _ensure_column("user_subscriptions", sa.Column("cancel_at_period_end", sa.Boolean(), nullable=False, server_default=sa.false()))
     _ensure_column("user_subscriptions", sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True))

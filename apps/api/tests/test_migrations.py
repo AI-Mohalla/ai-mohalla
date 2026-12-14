@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
 from sqlalchemy import create_engine, inspect
 
 from app.config import settings
@@ -82,6 +83,29 @@ def test_offline_migrations_accept_encoded_password(monkeypatch: pytest.MonkeyPa
     config.output_buffer = StringIO()
     command.upgrade(config, "head", sql=True)
     assert "CREATE TABLE capabilities" in config.output_buffer.getvalue()
+
+
+def test_upgrade_from_legacy_routing_revision_0005(tmp_path, monkeypatch):
+    url = f"sqlite+pysqlite:///{tmp_path / 'legacy-routing.db'}"
+    monkeypatch.setattr(settings, "database_url", url)
+    config = migration_config()
+    command.upgrade(config, "0004")
+    engine = create_engine(url)
+    try:
+        with engine.begin() as connection:
+            for name in ("routing_settings", "execution_attempts", "provider_quotas"):
+                Base.metadata.tables[name].create(connection)
+            connection.execute(Base.metadata.tables["users"].insert().values(
+                id="legacy-user", email="legacy@example.com", password_hash="test-hash"))
+        command.stamp(config, "0005")
+
+        command.upgrade(config, "head")
+        command.check(config)
+        with engine.connect() as connection:
+            assert MigrationContext.configure(connection).get_current_revision() == "0012"
+            assert connection.exec_driver_sql("SELECT id FROM users").scalar_one() == "legacy-user"
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize("all_tables", [False, True])
