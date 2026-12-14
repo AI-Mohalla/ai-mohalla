@@ -19,7 +19,8 @@ The [application context](../AI_Mohalla_Application_Context.md) remains the prod
 6. [Initial slice plan](plans/00-skeleton.md): preserved scope and acceptance criteria for the foundation.
 7. [Orchestration core plan](plans/01-orchestration-core.md): product intent, target backend pipelines, production gates and phased implementation; Steps 1 and 2A are implemented.
 8. [Roadmap](roadmap.md): implemented scope and future development areas.
-9. [Integrated platform prototype plan](plans/02-integrated-platform-v0.1.md): task workspace, shared execution foundation, Experiment Labs, milestone gates and deferred research protocol; proposed, not implemented.
+9. [Integrated platform prototype plan](plans/02-integrated-platform-v0.1.md): task workspace, shared execution foundation, Experiment Labs, milestone gates and deferred research protocol; local implementation complete; live-provider, Postgres and independent-user validation pending.
+10. [Measurable routing plan](plans/03-measurable-routing.md): active engineering major-project refactor, integration decisions, evaluation protocol and delivery sequence.
 
 ## Product research
 

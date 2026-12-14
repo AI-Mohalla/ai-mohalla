@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     anthropic_model: str = ""
     mohalla_fast_model: str = "gpt-4o-mini"
     mohalla_strong_model: str = "gpt-4o"
+    catalog_facts_path: str = ""
+    provider_config_path: str = ""
+    routing_policy: Literal["legacy_rules", "catalog_aware", "cheapest"] = "catalog_aware"
+    provider_rpm: int = Field(default=60, gt=0)
+    provider_rpd: int = Field(default=1000, gt=0)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     def validate_runtime(self) -> None:
@@ -37,7 +42,7 @@ class Settings(BaseSettings):
             if make_url(self.sqlalchemy_database_url).get_backend_name() != "postgresql":
                 raise ValueError("Production requires a Postgres DATABASE_URL.")
         if self.provider_mode == "live":
-            if not self.openai_api_key.strip() and not self.anthropic_api_key.strip():
+            if not self.openai_api_key.strip() and not self.anthropic_api_key.strip() and not self.provider_config_path:
                 raise ValueError("Live mode requires OPENAI_API_KEY.")
             try:
                 url = urlsplit(self.openai_base_url)

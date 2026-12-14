@@ -1,7 +1,7 @@
 from typing import Annotated
 from datetime import datetime
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, Field
 
 from app.domain.models import Preference
 
@@ -41,6 +41,7 @@ class ExecutionOut(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     assessments: list[AssessmentOut]
+    attempts: list[dict] = Field(default_factory=list)
 
 
 class RunOut(BaseModel):

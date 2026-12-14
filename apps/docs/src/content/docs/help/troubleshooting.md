@@ -25,7 +25,7 @@ Capabilities are stored in the database and are seeded only when the entire cata
 
 ## The model times out or returns an error
 
-Keep the goal and inspect the error. The preview has no automatic retry or fallback. The operator should check provider connectivity, credentials, model availability and account limits. An error does not mean a different preference will fix an unavailable provider.
+Keep the goal and inspect the error. Tasks use one attempt by default. Catalog-aware API settings can permit fallback after definitive failures. The operator should check provider connectivity, credentials, model availability and account limits. An error does not mean a different preference will fix an unavailable provider.
 
 ## My request was rejected
 

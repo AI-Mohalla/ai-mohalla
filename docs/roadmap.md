@@ -6,11 +6,15 @@ A user submits a goal and a quality/speed/cost/balanced preference. Heuristic ro
 
 An independent product documentation site in `apps/docs` covers regular users and API developers, with search, guides and a generated API reference. Contributor guides stay in `docs/`. The documentation site is not yet hosted.
 
-Routing Step 1 filters task-incompatible/unavailable candidates and produces versioned deterministic decisions. Contract Step 2A adds immutable request-scoped catalog snapshots, typed provider metadata and explicit mock/live runtime modes with production startup guards. The existing HTTP contract is preserved; full ranked decisions and catalog history remain future work; v0.1 persists selected configurations and usage/error metadata.
+Routing Step 1 filters task-incompatible/unavailable candidates and produces versioned deterministic decisions. Contract Step 2A adds immutable request-scoped catalog snapshots, typed provider metadata and explicit mock/live runtime modes with production startup guards. The existing HTTP contract is preserved; new admitted task executions retain full decisions and input snapshots; a central catalog history remains future work; v0.1 persists selected configurations and usage/error metadata.
 
 Email/password signup, sign-in, revocable cookie sessions, guarded goal submission and ownership of new runs are implemented. Email verification/recovery, OAuth/MFA remain planned. Owned task history is implemented.
 
-## Immediate priority — integrated platform prototype v0.1
+## Immediate priority — measurable routing for the major project
+
+[Plan 03](plans/03-measurable-routing.md) extends the existing platform with reproducible routing evidence, sourced catalog facts and held-out policy evaluation. The backend records routing decisions, preserves a legacy baseline and supports catalog-aware scoring, account restrictions and bounded fallback. A held-out study and measured improvements remain open.
+
+## Existing foundation — integrated platform prototype v0.1
 
 Follow [Plan 02 — Integrated platform prototype v0.1](plans/02-integrated-platform-v0.1.md): define task/Labs flows → shared execution records and limits → task workspace/history → a second provider → saved Experiment Labs comparisons → independent usability checks. The local workspace/history, shared execution records, second adapter and worker-backed Labs flows are implemented; live-provider, Postgres concurrency and independent-user validation remain pending.
 

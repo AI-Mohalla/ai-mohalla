@@ -120,3 +120,32 @@ class AssessmentRow(Base):
     value: Mapped[dict] = mapped_column(JSON)
     version: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class RoutingSettingsRow(Base):
+    __tablename__ = "routing_settings"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    options: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class AttemptRow(Base):
+    """Durable child attempts; the original execution remains the run projection."""
+    __tablename__ = "execution_attempts"
+    __table_args__ = (UniqueConstraint("execution_id", "ordinal", name="uq_execution_attempt_ordinal"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    execution_id: Mapped[str] = mapped_column(ForeignKey("executions.id"), index=True)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    configuration: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(32), default="pending")
+    output: Mapped[str] = mapped_column(Text, default="")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ProviderQuotaRow(Base):
+    __tablename__ = "provider_quotas"
+    provider_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window: Mapped[str] = mapped_column(String(32), primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, default=0)

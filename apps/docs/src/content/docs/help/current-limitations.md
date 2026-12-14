@@ -20,7 +20,7 @@ AI Mohalla is a development preview. These docs describe the current implementat
 | Conversation | Every run is independent; there is no shared chat memory |
 | Inputs | No file uploads, images, document fetching, or live web retrieval |
 | Execution | No code execution, external tools, agents, or multi-step workflows |
-| Reliability | No automatic fallback or retries; tasks support optional idempotency keys |
+| Reliability | One attempt by default. Catalog-aware API settings can permit bounded fallback after definitive failures. Tasks support idempotency keys |
 | Evaluation | Task output is not automatically judged; Labs supports human assessments and limited JSON/phrase checks |
 | History | Owned task history and saved Labs comparisons are available; no shared memory or semantic search |
 | Identity | Email/password accounts and cookie sessions are available; no email verification/recovery, OAuth, MFA or client API keys |

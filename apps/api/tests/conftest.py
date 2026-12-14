@@ -8,6 +8,9 @@ os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ["ANTHROPIC_MODEL"] = ""
 os.environ["APP_ENV"] = "development"
 os.environ["PROVIDER_MODE"] = "mock"
+os.environ["CATALOG_FACTS_PATH"] = ""
+os.environ["PROVIDER_CONFIG_PATH"] = ""
+os.environ["ROUTING_POLICY"] = "legacy_rules"
 
 import pytest
 from fastapi.testclient import TestClient

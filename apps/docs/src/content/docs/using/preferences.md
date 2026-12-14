@@ -3,31 +3,17 @@ title: "Choose a preference"
 description: "Understand quality, speed, cost and balanced priorities."
 ---
 
-Preferences tell the router which characteristics to prioritize. They are not price caps, guaranteed response times, or measured quality scores.
+Preferences tell the router which characteristics to prioritize.
 
-| Interface choice | API value | Priority | Current seeded selection |
-| --- | --- | --- | --- |
-| Balanced | `balanced` | Quality, cost, and latency together | Mohalla Fast |
-| Quality | `quality` | Higher quality tier | Mohalla Strong |
-| Speed | `speed` | Lower latency tier | Mohalla Fast |
-| Lower cost (Cost on the homepage) | `cost` | Lower cost tier | Mohalla Fast |
+| Interface choice | API value | Priority |
+| --- | --- | --- |
+| Balanced | `balanced` | Quality, cost, and latency together |
+| Quality | `quality` | Higher expected quality |
+| Speed | `speed` | Lower expected latency |
+| Lower cost (Cost on the homepage) | `cost` | Lower estimated cost |
 
-Balanced is the default. It can select the same capability as another preference; the system does not need a different model for every preference.
+Balanced is the default. Several preferences can select the same capability.
 
-## How the choice is made
+Mohalla classifies the task using keywords, then scores eligible capabilities. Catalog-aware routing uses available quality and latency evidence and list-price estimates. When measurements are missing, it can use configured quality tiers and mark cost or speed as unknown. Legacy routing uses configured tiers for all three priorities.
 
-Mohalla classifies the task using simple keywords, excludes unavailable capabilities and unsupported specialists, then scores eligible capabilities using their quality, cost, and latency tiers. A capability declaring `other` is treated as general-purpose. Both built-in entries currently support every recognized task category. Their different metadata makes preferences affect selection.
-
-The catalog may change as the instance operator adds or updates capabilities. A preference expresses intent; the selected capability is reported in the trace.
-
-## What the tiers mean
-
-Quality, cost, and latency tiers run from 1 to 3. Higher quality is favored for Quality; lower cost and latency are favored for Cost and Speed.
-
-The tiers are configured metadata. They do not prove that a particular response is correct, reveal token usage, or tell you how much a provider will charge. There is no billing or token-cost calculation in this preview.
-
-Selection explanations include a routing policy version and a weighted score between 0 and 1. That score expresses the configured trade-off; it is not a probability that the answer is correct. Equal scores prefer an eligible default, then a stable capability ID. If no capability supports the task, the run fails instead of calling an unsupported specialist.
-
-## When to change a preference
-
-Use Quality for a task where depth matters; try Speed when waiting matters more; use Cost when economy is the priority. Always inspect the result. Changing a preference does not enable retries or fallback if a capability fails.
+The selected capability and its explanation appear in the trace. For API clients, [routing settings](/developers/workspace-and-labs/) let you set constraints such as an estimated-cost limit. Estimates depend on catalog information and token counts. Actual provider charges can differ.

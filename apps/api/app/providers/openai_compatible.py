@@ -47,26 +47,31 @@ def _usage(value: object) -> TokenUsage:
 class OpenAICompatibleAdapter:
     key = "openai_compatible"
 
-    def __init__(self, api_key: str | None = None, base_url: str | None = None) -> None:
+    def __init__(self, api_key: str | None = None, base_url: str | None = None, *, allow_keyless: bool = False) -> None:
+        self.allow_keyless = allow_keyless
         self.api_key = api_key if api_key is not None else settings.openai_api_key
         self.base_url = (base_url or settings.openai_base_url).rstrip("/")
 
     async def complete(self, request: CompletionRequest) -> CompletionResult:
-        if not self.api_key.strip():
+        if not self.api_key.strip() and not self.allow_keyless:
             raise ProviderError(
                 "Live mode requires OPENAI_API_KEY.", code=ProviderErrorCode.CONFIGURATION,
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
+        if not self.api_key:
+            headers.pop("Authorization", None)
         payload = {
             "model": request.model_id,
             "messages": [
                 {"role": "system", "content": "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked."},
                 {"role": "user", "content": request.prompt},
             ],
-            "temperature": 0.3,
+            "temperature": request.temperature,
             "max_tokens": request.max_output_tokens,
         }
+        if request.json_mode:
+            payload["response_format"] = {"type": "json_object"}
         try:
             async with asyncio.timeout(settings.provider_timeout_seconds):
                 async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:

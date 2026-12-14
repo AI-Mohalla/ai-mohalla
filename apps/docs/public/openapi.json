@@ -424,6 +424,14 @@
             "title": "Assessments",
             "type": "array"
           },
+          "attempts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
           "configuration": {
             "additionalProperties": true,
             "title": "Configuration",
@@ -523,6 +531,100 @@
         ],
         "title": "Preference",
         "type": "string"
+      },
+      "Preview": {
+        "properties": {
+          "goal": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "preference": {
+            "$ref": "#/components/schemas/Preference",
+            "default": "balanced"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "title": "Preview",
+        "type": "object"
+      },
+      "RoutingOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_training": {
+            "default": true,
+            "title": "Allow Training",
+            "type": "boolean"
+          },
+          "allowed_capabilities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Capabilities"
+          },
+          "deadline_seconds": {
+            "default": 60,
+            "exclusiveMinimum": 0.0,
+            "maximum": 120.0,
+            "title": "Deadline Seconds",
+            "type": "number"
+          },
+          "max_attempts": {
+            "default": 1,
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "max_estimated_cost_usd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Estimated Cost Usd"
+          },
+          "max_output_tokens": {
+            "default": 2048,
+            "maximum": 4096.0,
+            "minimum": 1.0,
+            "title": "Max Output Tokens",
+            "type": "integer"
+          },
+          "policy": {
+            "default": "catalog_aware",
+            "enum": [
+              "legacy_rules",
+              "catalog_aware",
+              "cheapest"
+            ],
+            "title": "Policy",
+            "type": "string"
+          },
+          "require_json_mode": {
+            "default": false,
+            "title": "Require Json Mode",
+            "type": "boolean"
+          }
+        },
+        "title": "RoutingOptions",
+        "type": "object"
       },
       "RunCreate": {
         "properties": {
@@ -1302,6 +1404,132 @@
         "tags": [
           "Experiment Labs"
         ]
+      }
+    },
+    "/v1/routing/catalog": {
+      "get": {
+        "operationId": "catalog_v1_routing_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Catalog"
+      }
+    },
+    "/v1/routing/preview": {
+      "post": {
+        "operationId": "preview_v1_routing_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Preview"
+      }
+    },
+    "/v1/routing/settings": {
+      "get": {
+        "operationId": "read_settings_v1_routing_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Read Settings"
+      },
+      "put": {
+        "operationId": "save_settings_v1_routing_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutingOptions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Save Settings"
       }
     },
     "/v1/runs": {

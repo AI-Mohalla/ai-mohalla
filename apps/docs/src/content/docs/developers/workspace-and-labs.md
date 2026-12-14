@@ -11,6 +11,10 @@ These endpoints use the same session cookie as task submission. There is no publ
 
 `GET /v1/runs?limit=20` returns `items` and `next_cursor`. Pass the cursor unchanged to get the next page; maximum limit is 100. `GET /v1/runs/{id}` returns the saved task plus nullable execution metadata. Older records have no execution metadata. A failed task may have an `outcome_unknown` execution; do not automatically retry it.
 
+Legacy task executions can include `routing_record_version: "routing-record-v1"` in `execution.configuration`, with `routing_decision`, `catalog_snapshot`, and `task_understanding`. The decision records policy version, ranked candidates, exclusions and weighted score components. The snapshot preserves metadata passed to the policy after any provider prefiltering; it does not describe every configured provider. Scores use configured tiers, not measured quality or monetary cost. These optional fields survive provider failure but are absent from older executions, explicit Labs comparisons and tasks that fail before execution admission.
+
+Catalog-aware tasks use `routing-record-v2` and include policy context, facts and saved routing options. The execution response also lists the child attempts, if any. Signed-in clients can read `GET /v1/routing/catalog`, read or update `/v1/routing/settings`, and send a goal and preference to `POST /v1/routing/preview` without making a provider call. `max_attempts` defaults to one. Increasing it permits bounded fallback after definitive configuration or rate-limit failures. An unknown delivery outcome ends the run.
+
 ## Labs
 
 `GET /v1/labs/candidates` lists available configured capabilities and supported settings. Create with `POST /v1/labs`:

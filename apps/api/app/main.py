@@ -17,6 +17,8 @@ from app.registry.catalog import capabilities_from_rows, seed_capabilities
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.validate_runtime()
+    from app.domain.catalog import load_facts
+    load_facts(settings.catalog_facts_path)
     if settings.app_env == "development":
         persistence.Base.metadata.create_all(bind=persistence.engine)
     db = persistence.SessionLocal()
@@ -60,7 +62,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.middleware("http")
 async def private_response_cache(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/v1/runs", "/v1/labs")):
+    if request.url.path.startswith(("/v1/runs", "/v1/labs", "/v1/routing")):
         response.headers["Cache-Control"] = "no-store"
     return response
 

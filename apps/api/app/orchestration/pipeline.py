@@ -4,9 +4,13 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.config import settings
+from app.domain.catalog import load_facts, facts_for
+from app.orchestration.policies import RoutingOptions, make_context, route_policy
+from app.persistence.models import RoutingSettingsRow
 from app.domain.models import Preference, Run, RunStatus, Trace
 from app.domain.registry import build_registry_snapshot
-from app.orchestration.select import NoAvailableCapabilitiesError, select_capability
+from app.orchestration.select import NoAvailableCapabilitiesError, route_capabilities
 from app.orchestration.understand import understand_task
 from app.orchestration.execution import execute, snapshot
 from app.persistence.models import RunRow, ExecutionRow, RequestKeyRow
@@ -56,14 +60,48 @@ class Orchestrator:
         capability, adapter = None, None
         try:
             capabilities = capabilities_from_rows(self.session)
+            saved_options = self.session.get(RoutingSettingsRow, self.user_id) if self.user_id else None
+            options = RoutingOptions.model_validate(saved_options.options) if saved_options else RoutingOptions(policy=settings.routing_policy)
             configured = [c for c in capabilities if c.available and is_configured(c.provider_key)]
-            catalog = build_registry_snapshot(configured or capabilities)
-            capability, reason = select_capability(list(catalog.capabilities), preference, understand_task(goal), registry_revision=catalog.revision)
+            understanding = understand_task(goal)
+            # Untouched legacy path remains available for characterization and existing deployments.
+            if options.policy == "legacy_rules" and saved_options is None:
+                catalog = build_registry_snapshot(configured or capabilities)
+                decision = route_capabilities(list(catalog.capabilities), preference, understanding, registry_revision=catalog.revision)
+                if decision.selected_capability_id is None:
+                    raise NoAvailableCapabilitiesError(decision.explanation)
+                capability = next(c for c in catalog.capabilities if c.id == decision.selected_capability_id)
+                reason = decision.explanation
+                config = snapshot(capability, goal, registry_revision=catalog.revision, selection_reason=reason,
+                    routing_record_version="routing-record-v1", routing_decision=decision.model_dump(mode="json"),
+                    catalog_snapshot=catalog.model_dump(mode="json"), task_understanding=understanding.model_dump(mode="json"))
+            else:
+                catalog = build_registry_snapshot(capabilities)
+                facts = load_facts(settings.catalog_facts_path)
+                context = make_context(goal, preference, {c.provider_key for c in configured}, options, settings.provider_mode)
+                decision = route_policy(context, catalog, facts)
+                evidence = dict(routing_record_version="routing-record-v2", routing_decision=decision,
+                    catalog_snapshot=catalog.model_dump(mode="json"), facts_snapshot=facts.model_dump(mode="json"),
+                    registry_revision=catalog.revision, selection_reason=decision['explanation'],
+                    task_understanding=understanding.model_dump(mode="json"), routing_options=options.model_dump(mode="json"))
+                if decision['selected_capability_id'] is None:
+                    self.session.add(ExecutionRow(id=str(uuid4()), user_id=self.user_id, run_id=run.id,
+                        configuration=evidence, status="failed", error=decision['explanation']))
+                    self.session.commit()
+                    raise NoAvailableCapabilitiesError(decision['explanation'])
+                by_id = {c.id:c for c in catalog.capabilities}
+                capability = by_id[decision['selected_capability_id']]
+                reason = decision['explanation']
+                def configuration(c):
+                    f = facts_for(c, facts)
+                    return snapshot(c, goal, **evidence, max_output_tokens=options.max_output_tokens,
+                        model_facts=f.model_dump(mode="json"), reserved_estimated_cost_usd=f.estimate(context.input_tokens, options.max_output_tokens))
+                config = configuration(capability)
+                config['fallback_configurations'] = [configuration(by_id[i]) for i in decision['fallbacks']]
             run.trace = Trace(capability_id=capability.id, capability_name=capability.name,
                 selection_reason=reason, provider_key=capability.provider_key, latency_ms=0,
                 cost_tier=capability.cost_tier, fallback_used=False)
-            record = ExecutionRow(id=str(uuid4()), user_id=self.user_id, run_id=run.id,
-                configuration=snapshot(capability, goal, registry_revision=catalog.revision, selection_reason=reason))
+            record = ExecutionRow(id=str(uuid4()), user_id=self.user_id, run_id=run.id, configuration=config)
             self.session.add(record)
             self.session.commit()
             # Resolve before dispatch; the shared executor also handles resolution for Labs.
@@ -74,6 +112,11 @@ class Orchestrator:
             record = await execute(self.session, record, adapter)
             run.output, run.error = record.output, record.error
             run.status = RunStatus.SUCCEEDED if record.status == "succeeded" else RunStatus.FAILED
+            actual = record.metadata_json.get("executed_capability")
+            if actual:
+                run.trace.capability_id, run.trace.capability_name = actual['id'], actual['name']
+                run.trace.cost_tier = actual['cost_tier']
+                run.trace.fallback_used = record.metadata_json.get('fallback_used', False)
             run.trace.provider_key = record.metadata_json.get("adapter", capability.provider_key)
             run.trace.latency_ms = record.metadata_json.get("latency_ms", 0)
         except (ProviderError, NoAvailableCapabilitiesError) as exc:

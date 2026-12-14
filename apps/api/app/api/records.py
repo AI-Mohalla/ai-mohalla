@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from fastapi import HTTPException
 from sqlalchemy import select, or_, and_
-from app.persistence.models import RunRow, ExecutionRow, AssessmentRow
+from app.persistence.models import RunRow, ExecutionRow, AssessmentRow, AttemptRow
 from app.orchestration.execution import recover_tasks
 
 
@@ -15,6 +15,9 @@ def execution_out(db, row):
     return {"id": row.id, "ordinal": row.ordinal, "configuration": row.configuration,
             "status": row.status, "output": row.output, "error": row.error, "metadata": row.metadata_json,
             "started_at": timestamp(row.started_at), "finished_at": timestamp(row.finished_at),
+            "attempts": [{"ordinal": a.ordinal, "configuration": a.configuration, "status": a.status,
+                "error": a.error, "metadata": a.metadata_json, "started_at": timestamp(a.started_at),
+                "finished_at": timestamp(a.finished_at)} for a in db.scalars(select(AttemptRow).where(AttemptRow.execution_id == row.id).order_by(AttemptRow.ordinal))],
             "assessments": [{"id": a.id, "kind": a.kind, "value": a.value, "version": a.version,
                              "author_id": a.user_id, "created_at": timestamp(a.created_at)} for a in assessments]}
 

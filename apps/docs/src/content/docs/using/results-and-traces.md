@@ -34,4 +34,4 @@ A transport error is different: the API might be unreachable, reject the input, 
 
 Open **Task history** to reopen an owned result without another model call. **Execution details** shows requested/reported model identity and known token counts. Older records show missing metadata rather than invented values. If an execution was interrupted, check its saved status before creating another request.
 
-There is no automatic fact-check, independent reviewer, retry, or live fallback in the current release. Use the trace to understand execution, not as proof that an answer is correct.
+The trace shows how the system executed the task. Verify the answer independently. Catalog-aware API settings can enable bounded fallback after definitive failures.

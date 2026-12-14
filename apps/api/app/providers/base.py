@@ -41,6 +41,8 @@ class CompletionRequest(BaseModel):
     prompt: str
     model_id: str
     capability_name: str
+    json_mode: bool = False
+    temperature: float = Field(default=0.3, ge=0, le=2)
     max_output_tokens: int = Field(default=2048, ge=1, le=4096)
 
 

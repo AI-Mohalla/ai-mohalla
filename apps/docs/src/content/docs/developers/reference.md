@@ -155,6 +155,44 @@ Export
 | `200` | Successful Response | object |
 | `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
 
+### GET /v1/routing/catalog
+
+Catalog
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+
+### POST /v1/routing/preview
+
+Preview
+
+Request body: [Preview](#preview) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/routing/settings
+
+Read Settings
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [RoutingOptions](#routingoptions) |
+
+### PUT /v1/routing/settings
+
+Save Settings
+
+Request body: [RoutingOptions](#routingoptions) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [RoutingOptions](#routingoptions) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
 ### GET /v1/runs
 
 List Runs
@@ -323,6 +361,7 @@ Get Run
 | `started_at` | Yes | string or null | — |
 | `finished_at` | Yes | string or null | — |
 | `assessments` | Yes | array of [AssessmentOut](#assessmentout) | — |
+| `attempts` | No | array of object | — |
 
 ## HTTPValidationError
 
@@ -333,6 +372,26 @@ Get Run
 ## Preference
 
 Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
+
+## Preview
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `goal` | Yes | string | Minimum length: 1; Maximum length: 20000 |
+| `preference` | No | [Preference](#preference) | Default: `"balanced"` |
+
+## RoutingOptions
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `policy` | No | string | Default: `"catalog_aware"`; Allowed: `"legacy_rules"`, `"catalog_aware"`, `"cheapest"` |
+| `allowed_capabilities` | No | array of string or null | — |
+| `allow_training` | No | boolean | Default: `true` |
+| `require_json_mode` | No | boolean | Default: `false` |
+| `max_output_tokens` | No | integer | Minimum: 1.0; Maximum: 4096.0; Default: `2048` |
+| `max_estimated_cost_usd` | No | number or null | — |
+| `max_attempts` | No | integer | Minimum: 1.0; Maximum: 4.0; Default: `1` |
+| `deadline_seconds` | No | number | Maximum: 120.0; Default: `60` |
 
 ## RunCreate
 

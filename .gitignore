@@ -9,6 +9,7 @@ credentials.json
 
 # Local-only documentation
 local_docs/
+/ai-mohalla-refactor/
 .vibe-wise/
 
 # Local SQLite

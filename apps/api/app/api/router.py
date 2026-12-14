@@ -86,3 +86,6 @@ def get_run(run_id: str, session: Session = Depends(get_session), user: UserRow 
 
 from app.api.labs import labs_router
 api_router.include_router(labs_router)
+
+from app.api.routing import routing_router
+api_router.include_router(routing_router)

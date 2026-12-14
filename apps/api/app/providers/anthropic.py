@@ -15,7 +15,7 @@ class AnthropicAdapter:
             async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
                 response = await client.post("https://api.anthropic.com/v1/messages", headers={
                     "x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01",
-                }, json={"model": request.model_id, "max_tokens": request.max_output_tokens,
+                }, json={"model": request.model_id, "max_tokens": request.max_output_tokens, "temperature": request.temperature,
                          "messages": [{"role": "user", "content": request.prompt}]})
                 response.raise_for_status()
                 data = response.json()
