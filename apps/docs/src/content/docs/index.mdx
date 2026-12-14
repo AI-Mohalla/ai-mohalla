@@ -1,10 +1,10 @@
 ---
 title: AI Mohalla documentation
-description: Learn to use Mohalla, understand its decisions, and build with its API.
+description: Get started with AI Mohalla and integrate with its API.
 template: splash
 hero:
-  title: A little guidance. A lot of possibility.
-  tagline: Your starting point for using Mohalla and building with its API. Bring your curiosity. Find your next step.
+  title: AI Mohalla documentation
+  tagline: Learn how to run a goal, understand the routing behind your results, and integrate AI Mohalla with your application.
   actions:
     - text: Start using Mohalla
       link: /start/quickstart/
@@ -17,24 +17,13 @@ hero:
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-<div className="release-note"><span className="release-dot" /> <strong>Development preview · Text goals</strong><span>One goal. One selected capability. A clear explanation.</span></div>
-
-## Find your starting point
-
-You shouldn’t have to understand the AI ecosystem to get something done. These guides help you ask a useful question, understand what ran, and bring the same experience into your application.
+## Explore the guides
 
 <CardGrid>
-  <LinkCard title="I want to use Mohalla" description="Submit your first goal, choose what matters, and understand your answer." href="/using/your-first-goal/" />
-  <LinkCard title="I’m integrating the API" description="Make your first request and work with capabilities, run statuses, and traces." href="/developers/quickstart/" />
+  <LinkCard title="Run your first goal" description="Submit a goal and review the answer and execution details." href="/using/your-first-goal/" />
+  <LinkCard title="Choose your priorities" description="See how quality, speed, cost, and balance affect routing." href="/using/preferences/" />
+  <LinkCard title="Read results and traces" description="Find out what ran, why it was selected, and how to recognize demo output." href="/using/results-and-traces/" />
+  <LinkCard title="Browse the API reference" description="Look up endpoints and fields in the generated OpenAPI reference." href="/developers/reference/" />
+  <LinkCard title="Troubleshoot a problem" description="Resolve connection issues, provider errors, and common local setup problems." href="/help/troubleshooting/" />
+  <LinkCard title="Check current limitations" description="See which capabilities are available and where the local setup is required." href="/help/current-limitations/" />
 </CardGrid>
-
-## A few good places to explore
-
-<CardGrid>
-  <LinkCard title="Choose your priorities" description="Quality, speed, cost, or balance. See how each preference affects selection." href="/using/preferences/" />
-  <LinkCard title="Look behind the answer" description="Read a trace, recognize demo mode, and understand what the numbers mean." href="/using/results-and-traces/" />
-  <LinkCard title="Explore the API contract" description="Endpoint and field reference generated directly from the backend’s OpenAPI schema." href="/developers/reference/" />
-  <LinkCard title="Get back on track" description="Work through connection issues, provider errors, and common local setup problems." href="/help/troubleshooting/" />
-</CardGrid>
-
-<div className="expectations"><strong>A small, honest beginning.</strong><p>Mohalla currently selects one capability per text goal. Agents, tools, automatic fallback, and independent evaluation are still ahead. <a href="/help/current-limitations/">See what’s available today →</a></p></div>

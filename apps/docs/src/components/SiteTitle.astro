@@ -8,17 +8,29 @@ const productUrl = import.meta.env.PUBLIC_APP_URL || 'http://localhost:3000';
     <img class="docs-logo-light" src={lightLogo.src} width={lightLogo.width} height={lightLogo.height} alt="AI Mohalla" />
     <img class="docs-logo-dark" src={darkLogo.src} width={darkLogo.width} height={darkLogo.height} alt="AI Mohalla" />
   </a>
-  <a class="docs-home" href={import.meta.env.BASE_URL} aria-label="Documentation home">Docs</a>
+  <a class="docs-home" href={import.meta.env.BASE_URL} aria-label="Documentation home" aria-current={Astro.url.pathname === import.meta.env.BASE_URL ? "page" : undefined}>Docs</a>
 </div>
 <style>
-  .docs-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .site-title { flex-shrink: 0; text-decoration: none; }
-  .site-title img { object-fit: contain; }
+  .docs-brand { display: flex; align-items: center; gap: clamp(0.375rem, 1vw, 0.875rem); min-width: 0; }
+  .site-title { min-width: 0; text-decoration: none; }
+  .site-title img { width: 164px; max-width: 100%; height: auto; }
   .docs-logo-light { display: block; }
   .docs-logo-dark { display: none; }
   :global([data-theme='dark']) .docs-logo-light { display: none; }
   :global([data-theme='dark']) .docs-logo-dark { display: block; }
-  .docs-home { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 8px; border: 1px solid var(--sl-color-gray-5); border-radius: 5px; color: var(--sl-color-gray-2); font: 600 12px/1.4 var(--sl-font); text-transform: uppercase; letter-spacing: .08em; text-decoration: none; }
-  .docs-home:hover { color: var(--sl-color-white); border-color: var(--sl-color-accent); }
-  @media (max-width: 70rem) { .docs-home { display: none; } }
+  .docs-home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    border-radius: 0.5rem;
+    color: var(--sl-color-gray-2);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .docs-home:hover, .docs-home[aria-current='page'] {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+  }
 </style>

@@ -3,8 +3,8 @@ import { Icon } from '@astrojs/starlight/components';
 const id = `appearance-${crypto.randomUUID()}`;
 const options = [
   { value: 'auto', label: 'System', description: 'Match your device', icon: 'laptop' },
-  { value: 'light', label: 'Light', description: 'A little warmth', icon: 'sun' },
-  { value: 'dark', label: 'Dark', description: 'Easy on the eyes', icon: 'moon' },
+  { value: 'light', label: 'Light', description: 'Use the light palette', icon: 'sun' },
+  { value: 'dark', label: 'Dark', description: 'Use the dark palette', icon: 'moon' },
 ] as const;
 ---
 <mohalla-docs-theme>
@@ -91,7 +91,12 @@ const options = [
   small { display: block; font-size: 11px; margin-top: 2px; color: var(--sl-color-gray-2); }
   .selected-check { margin-left: auto; color: var(--sl-color-accent); visibility: hidden; }
   [aria-pressed='true'] .selected-check { visibility: visible; }
-  @media (max-width: 49.99rem) { .appearance-panel { right: auto; left: 0; top: auto; bottom: calc(100% + 12px); } }
+  @media (max-width: 49.99rem) {
+    :global([data-has-sidebar]) .appearance-panel { right: auto; left: 0; top: auto; bottom: calc(100% + 12px); }
+    :global(html:not([data-has-sidebar])) .appearance-trigger { width: 44px; justify-content: center; padding: 0; }
+    :global(html:not([data-has-sidebar])) .current-label,
+    :global(html:not([data-has-sidebar])) .chevron { display: none; }
+  }
   @media (prefers-reduced-motion: no-preference) { button { transition: background-color 180ms ease, border-color 180ms ease; }.appearance-panel { animation: appear 180ms ease-out; } }
   @keyframes appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 </style>
