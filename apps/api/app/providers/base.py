@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from enum import StrEnum
 from typing import Protocol
 
@@ -37,13 +38,74 @@ class ProviderError(RuntimeError):
         self.delivery_state = delivery_state
 
 
+def classify_http_status_error(status: int, *, retry_after: float | None = None) -> ProviderError:
+    """Map provider HTTP error codes to safe, actionable errors without leaking raw response bodies."""
+    if status in {401, 403}:
+        return ProviderError(
+            f"Authentication failed at model provider (HTTP {status}). Verify your API key.",
+            code=ProviderErrorCode.AUTHENTICATION,
+            http_status=status,
+            retry_after_seconds=retry_after,
+            delivery_state=DeliveryState.RESPONSE_RECEIVED,
+        )
+    if status == 402:
+        return ProviderError(
+            "Provider billing quota exhausted or payment required (HTTP 402).",
+            code=ProviderErrorCode.RATE_LIMIT,
+            http_status=status,
+            retry_after_seconds=retry_after,
+            delivery_state=DeliveryState.RESPONSE_RECEIVED,
+        )
+    if status == 429:
+        return ProviderError(
+            "Provider rate limit or quota exceeded (HTTP 429). Retry shortly or check account quota.",
+            code=ProviderErrorCode.RATE_LIMIT,
+            http_status=status,
+            retry_after_seconds=retry_after,
+            delivery_state=DeliveryState.RESPONSE_RECEIVED,
+        )
+    if status == 404:
+        return ProviderError(
+            "Requested model was not found or is unavailable at the provider (HTTP 404).",
+            code=ProviderErrorCode.INVALID_REQUEST,
+            http_status=status,
+            retry_after_seconds=retry_after,
+            delivery_state=DeliveryState.RESPONSE_RECEIVED,
+        )
+    if status in {400, 413, 422}:
+        return ProviderError(
+            f"The model provider rejected the request parameters or payload (HTTP {status}).",
+            code=ProviderErrorCode.INVALID_REQUEST,
+            http_status=status,
+            retry_after_seconds=retry_after,
+            delivery_state=DeliveryState.RESPONSE_RECEIVED,
+        )
+    if status >= 500:
+        return ProviderError(
+            f"The model provider is temporarily unavailable (HTTP {status}).",
+            code=ProviderErrorCode.UNAVAILABLE,
+            http_status=status,
+            retry_after_seconds=retry_after,
+            delivery_state=DeliveryState.RESPONSE_RECEIVED,
+        )
+    return ProviderError(
+        f"The model provider returned HTTP {status}.",
+        code=ProviderErrorCode.UNKNOWN,
+        http_status=status,
+        retry_after_seconds=retry_after,
+        delivery_state=DeliveryState.RESPONSE_RECEIVED,
+    )
+
+
 class CompletionRequest(BaseModel):
     prompt: str
     model_id: str
     capability_name: str
+    max_output_tokens: int = Field(default=2048, ge=1, le=8192)
+    system_prompt: str | None = None
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     json_mode: bool = False
-    temperature: float = Field(default=0.3, ge=0, le=2)
-    max_output_tokens: int = Field(default=2048, ge=1, le=4096)
+    messages: list[dict[str, str]] | None = None
 
 
 class TokenUsage(BaseModel):

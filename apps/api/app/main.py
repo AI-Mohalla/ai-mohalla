@@ -7,11 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.router import api_router
+from app.billing.plans import seed_plans
 from app.config import settings
 from app.observability.middleware import RequestIdMiddleware
 from app.persistence import database as persistence
 from app.providers.factory import get_adapter
 from app.registry.catalog import capabilities_from_rows, seed_capabilities
+from app.registry.models_catalog import seed_model_registry
+from app.workflows.templates import seed_workflow_templates
 
 
 @asynccontextmanager
@@ -25,6 +28,9 @@ async def lifespan(_: FastAPI):
     try:
         if settings.app_env == "development":
             seed_capabilities(db)
+            seed_model_registry(db)
+            seed_plans(db)
+            seed_workflow_templates(db)
         else:
             available = [item for item in capabilities_from_rows(db) if item.available]
             if not available:
@@ -62,7 +68,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.middleware("http")
 async def private_response_cache(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/v1/runs", "/v1/labs", "/v1/routing")):
+    if request.url.path.startswith(("/v1/runs", "/v1/labs", "/v1/routing", "/v1/usage", "/v1/runtime", "/v1/chat", "/v1/models", "/v1/workflows", "/v1/workflow-executions", "/v1/billing", "/v1/history", "/v1/providers")):
         response.headers["Cache-Control"] = "no-store"
     return response
 

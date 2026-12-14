@@ -4,6 +4,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.billing.service import record_usage
 from app.config import settings
 from app.domain.catalog import load_facts, facts_for
 from app.orchestration.policies import RoutingOptions, make_context, route_policy
@@ -58,6 +59,7 @@ class Orchestrator:
                 raise RequestConflict(existing.run_id, existing.fingerprint != fingerprint)
             raise
         capability, adapter = None, None
+        executed_record: ExecutionRow | None = None
         try:
             capabilities = capabilities_from_rows(self.session)
             saved_options = self.session.get(RoutingSettingsRow, self.user_id) if self.user_id else None
@@ -109,19 +111,39 @@ class Orchestrator:
                 adapter = get_adapter(capability.provider_key)
             except ProviderError:
                 pass
-            record = await execute(self.session, record, adapter)
-            run.output, run.error = record.output, record.error
-            run.status = RunStatus.SUCCEEDED if record.status == "succeeded" else RunStatus.FAILED
-            actual = record.metadata_json.get("executed_capability")
+            executed_record = await execute(self.session, record, adapter)
+            run.output, run.error = executed_record.output, executed_record.error
+            run.status = RunStatus.SUCCEEDED if executed_record.status == "succeeded" else RunStatus.FAILED
+            actual = executed_record.metadata_json.get("executed_capability")
             if actual:
-                run.trace.capability_id, run.trace.capability_name = actual['id'], actual['name']
-                run.trace.cost_tier = actual['cost_tier']
-                run.trace.fallback_used = record.metadata_json.get('fallback_used', False)
-            run.trace.provider_key = record.metadata_json.get("adapter", capability.provider_key)
-            run.trace.latency_ms = record.metadata_json.get("latency_ms", 0)
+                run.trace.capability_id, run.trace.capability_name = actual["id"], actual["name"]
+                run.trace.cost_tier = actual["cost_tier"]
+                run.trace.fallback_used = executed_record.metadata_json.get("fallback_used", False)
+            run.trace.provider_key = executed_record.metadata_json.get("adapter", capability.provider_key)
+            run.trace.latency_ms = executed_record.metadata_json.get("latency_ms", 0)
         except (ProviderError, NoAvailableCapabilitiesError) as exc:
             run.status, run.error = RunStatus.FAILED, str(exc)
         self._persist(run)
+        if (
+            self.user_id
+            and executed_record is not None
+            and executed_record.status == "succeeded"
+            and capability is not None
+        ):
+            actual = executed_record.metadata_json.get("executed_capability")
+            usage = executed_record.metadata_json.get("usage") or {}
+            record_usage(
+                self.session,
+                user_id=self.user_id,
+                source_type="run",
+                source_id=run.id,
+                provider_key=executed_record.metadata_json.get("adapter", capability.provider_key),
+                model_id=actual["model_id"] if actual else capability.model_id,
+                input_tokens=usage.get("input_tokens"),
+                output_tokens=usage.get("output_tokens"),
+                credits_charged=0,
+                is_finalized=True,
+            )
         return run
 
     def _persist(self, run):

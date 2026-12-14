@@ -59,14 +59,22 @@ Auth uses the configured database, including Supabase Postgres when selected; it
 
 `PROVIDER_TIMEOUT_SECONDS` is a per-provider-call timeout (default 60, greater than 0 and at most 120), not a total run deadline. There are no automatic retries. The OpenAI-compatible adapter internally normalizes token usage, safe response identifiers and categorized errors. Missing usage stays unknown; these metadata fields are persisted in execution records and exposed in owned run details.
 
-`APP_ENV=production` additionally requires live mode, Postgres and an HTTPS provider URL without embedded credentials/query parameters. Startup validates every available catalog entry and rejects unknown/mock providers or missing model identifiers. It does not connect to a model as a readiness probe. Apply migrations and provision the catalog explicitly before startup, from `apps/api`:
+`APP_ENV=production` additionally requires live mode, Postgres and an HTTPS provider URL without embedded credentials/query parameters. Startup validates every available catalog entry and rejects unknown/mock providers or missing model identifiers. It does not connect to a model as a readiness probe. Apply migrations and provision all production catalogs (`capabilities`, `model_registry`, `subscription_plans`, `credit_packs`, and the 7 system `workflow_templates`) explicitly before startup, from `apps/api`:
 
 ```bash
 uv run alembic upgrade head
-uv run python -m app.registry.seed
+uv run python -m app.registry.seed --all
 ```
 
-The seed command only fills an entirely empty catalog; it never overwrites existing entries. These startup guards are not a production release certification: durable admission, spending controls and recovery still follow the [orchestration plan](docs/plans/01-orchestration-core.md).
+Running `uv run python -m app.registry.seed` without `--all` seeds only capabilities if empty; `--all` safely inserts missing models, subscription plans, credit packs, and workflow templates without overwriting customized database rows.
+
+### Billing, Razorpay, and workflow engine settings
+
+- `PAYMENT_MODE` defaults to `sandbox` for local checkout verification and webhook testing. Setting `PAYMENT_MODE=live` requires `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` (never exposed in `NEXT_PUBLIC_*` variables or API payloads).
+- Workflow engine guardrails (`WORKFLOW_MAX_ITERATIONS`, `WORKFLOW_MAX_EXECUTION_SECONDS`, plus schema cap of 100 nodes / 300 edges per graph) bound conditional feedback loops, graph size, and execution timeouts.
+- For production databases (Postgres / Supabase), schedule automated daily `pg_dump` or managed Supabase snapshots **before** running `alembic upgrade head` across revisions `0001`–`0009`, and restrict worker processes behind HTTPS and strict `CORS_ORIGINS`.
+
+These startup guards are not a production release certification: durable multi-worker distributed workflow scheduling, live provider smoke testing, and external penetration testing remain release gates before handling public paid traffic.
 
 ## Tests
 
@@ -126,3 +134,12 @@ uv run python -m app.registry.seed --add-anthropic
 This adds `anthropic-general` without overwriting existing catalog entries. Model tiers are configured priors, not benchmark results. Live mode requires credentials for the selected provider; production startup validates all available entries. The Anthropic adapter uses Messages API `2023-06-01`, bounded `max_tokens`, and no retries. OpenAI-compatible models must support Chat Completions with `temperature` and `max_tokens`. The catalog is deliberately operator-curated; unsupported models are not automatically discovered.
 
 The adapter is covered by mocked contract tests. Live provider smoke tests, Postgres concurrency verification, and independent-user acceptance remain release gates; no paid calls are performed by default tests. This is a controlled prototype, not shared paid production hosting.
+
+## BYOK Credentials, Local Ollama & Live Streaming (Phase 9)
+
+Users can connect their own OpenAI, Anthropic, or Gemini API keys — or enable local open-weight models via Ollama — directly in **Settings (`/app/settings`)** without changing server defaults (`PROVIDER_MODE=mock`, `PAYMENT_MODE=sandbox`):
+
+- **Encrypted BYOK Vault (`/v1/providers/configs`)**: Keys are encrypted at rest via `CREDENTIAL_ENCRYPTION_KEY` (authenticated HMAC-SHA256 stream cipher in `app/providers/crypto.py`), stored per user in `user_provider_configs` (Migration `0010`), and masked (`key_hint`) on all API responses.
+- **Live Inference Validation**: `POST /v1/providers/configs/{provider_key}/validate` runs a real inference probe (`gpt-4o-mini`, `claude-3-5-haiku-20241022`, `gemini-2.5-flash`, or selected Ollama model) and surfaces `validated` / `failed` status.
+- **Local Ollama Discovery**: Configure `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`), click **Discover Models** (`GET /v1/providers/ollama/models`), and enable local models cleanly across Chat Mode routing and Developer Mode nodes.
+- **Streaming Chat SSE**: Chat Mode streams real-time token deltas and step status via `POST /v1/chat/sessions/{session_id}/messages/stream`.

@@ -1,15 +1,23 @@
+"""OpenAI-compatible /chat/completions adapter with streaming and connectivity validation."""
 import asyncio
+import json
 import re
-from math import isfinite
+from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from math import isfinite
 
 import httpx
 
 from app.config import settings
 from app.providers.base import (
-    CompletionRequest, CompletionResult, DeliveryState,
-    ProviderError, ProviderErrorCode, TokenUsage,
+    CompletionRequest,
+    CompletionResult,
+    DeliveryState,
+    ProviderError,
+    ProviderErrorCode,
+    TokenUsage,
+    classify_http_status_error,
 )
 
 
@@ -35,9 +43,11 @@ def _identifier(value: object) -> str | None:
 def _usage(value: object) -> TokenUsage:
     if not isinstance(value, dict):
         return TokenUsage()
+
     def count(name: str) -> int | None:
         item = value.get(name)
         return item if type(item) is int and item >= 0 else None
+
     inputs, outputs, total = count("prompt_tokens"), count("completion_tokens"), count("total_tokens")
     if total is not None and total < (inputs or 0) + (outputs or 0):
         total = None
@@ -52,26 +62,42 @@ class OpenAICompatibleAdapter:
         self.api_key = api_key if api_key is not None else settings.openai_api_key
         self.base_url = (base_url or settings.openai_base_url).rstrip("/")
 
+    def _build_payload(self, request: CompletionRequest, *, stream: bool = False) -> dict:
+        system_prompt = (
+            request.system_prompt
+            or "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked."
+        )
+        conversation = (
+            [{"role": "system", "content": system_prompt}, *request.messages]
+            if request.messages
+            else [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": request.prompt},
+            ]
+        )
+        payload = {
+            "model": request.model_id,
+            "messages": conversation,
+            "temperature": request.temperature if request.temperature is not None else 0.3,
+            "max_tokens": request.max_output_tokens,
+        }
+        if request.json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        if stream:
+            payload["stream"] = True
+        return payload
+
     async def complete(self, request: CompletionRequest) -> CompletionResult:
         if not self.api_key.strip() and not self.allow_keyless:
             raise ProviderError(
-                "Live mode requires OPENAI_API_KEY.", code=ProviderErrorCode.CONFIGURATION,
+                "Live mode requires OPENAI_API_KEY.",
+                code=ProviderErrorCode.CONFIGURATION,
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
         if not self.api_key:
             headers.pop("Authorization", None)
-        payload = {
-            "model": request.model_id,
-            "messages": [
-                {"role": "system", "content": "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked."},
-                {"role": "user", "content": request.prompt},
-            ],
-            "temperature": request.temperature,
-            "max_tokens": request.max_output_tokens,
-        }
-        if request.json_mode:
-            payload["response_format"] = {"type": "json_object"}
+        payload = self._build_payload(request, stream=False)
         try:
             async with asyncio.timeout(settings.provider_timeout_seconds):
                 async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
@@ -81,24 +107,16 @@ class OpenAICompatibleAdapter:
         except (httpx.TimeoutException, TimeoutError) as exc:
             raise ProviderError("The model provider timed out. Please try again.", code=ProviderErrorCode.TIMEOUT) from exc
         except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code
-            code = (
-                ProviderErrorCode.AUTHENTICATION if status in {401, 403}
-                else ProviderErrorCode.RATE_LIMIT if status == 429
-                else ProviderErrorCode.INVALID_REQUEST if status in {400, 404, 413, 422}
-                else ProviderErrorCode.UNAVAILABLE if status >= 500
-                else ProviderErrorCode.UNKNOWN
-            )
-            raise ProviderError(
-                f"The model provider returned HTTP {status}.", code=code,
-                http_status=status, retry_after_seconds=_retry_after(exc.response.headers.get("retry-after")),
-                delivery_state=DeliveryState.RESPONSE_RECEIVED,
+            raise classify_http_status_error(
+                exc.response.status_code,
+                retry_after=_retry_after(exc.response.headers.get("retry-after")),
             ) from exc
         except httpx.HTTPError as exc:
             raise ProviderError("Could not reach the model provider.", code=ProviderErrorCode.NETWORK) from exc
         except ValueError as exc:
             raise ProviderError(
-                "The model provider returned an invalid response.", code=ProviderErrorCode.INVALID_RESPONSE,
+                "The model provider returned an invalid response.",
+                code=ProviderErrorCode.INVALID_RESPONSE,
                 delivery_state=DeliveryState.RESPONSE_RECEIVED,
             ) from exc
         try:
@@ -106,17 +124,78 @@ class OpenAICompatibleAdapter:
             text = choice["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise ProviderError(
-                "The model provider returned an invalid response.", code=ProviderErrorCode.INVALID_RESPONSE,
+                "The model provider returned an invalid response.",
+                code=ProviderErrorCode.INVALID_RESPONSE,
                 delivery_state=DeliveryState.RESPONSE_RECEIVED,
             ) from exc
         if not isinstance(text, str) or not text.strip():
             raise ProviderError(
-                "The model provider returned an empty answer.", code=ProviderErrorCode.INVALID_RESPONSE,
+                "The model provider returned an empty answer.",
+                code=ProviderErrorCode.INVALID_RESPONSE,
                 delivery_state=DeliveryState.RESPONSE_RECEIVED,
             )
         return CompletionResult(
-            text=text, usage=_usage(data.get("usage")),
+            text=text,
+            usage=_usage(data.get("usage")),
             provider_request_id=_identifier(response.headers.get("x-request-id")),
             reported_model_id=_identifier(data.get("model")),
             finish_reason=_identifier(choice.get("finish_reason")),
         )
+
+    async def stream(self, request: CompletionRequest) -> AsyncIterator[str]:
+        if not self.api_key.strip() and not self.allow_keyless:
+            raise ProviderError(
+                "Live mode requires OPENAI_API_KEY.",
+                code=ProviderErrorCode.CONFIGURATION,
+                delivery_state=DeliveryState.NOT_DISPATCHED,
+            )
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
+        if not self.api_key:
+            headers.pop("Authorization", None)
+        payload = self._build_payload(request, stream=True)
+        try:
+            async with asyncio.timeout(settings.provider_timeout_seconds):
+                async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
+                    async with client.stream(
+                        "POST", f"{self.base_url}/chat/completions", headers=headers, json=payload
+                    ) as response:
+                        if response.status_code >= 400:
+                            raise classify_http_status_error(
+                                response.status_code,
+                                retry_after=_retry_after(response.headers.get("retry-after")),
+                            )
+                        async for line in response.aiter_lines():
+                            if not line.startswith("data: "):
+                                continue
+                            raw = line[6:].strip()
+                            if raw == "[DONE]":
+                                break
+                            try:
+                                chunk = json.loads(raw)
+                                delta = ((chunk.get("choices") or [{}])[0].get("delta") or {}).get("content")
+                                if isinstance(delta, str) and delta:
+                                    yield delta
+                            except ValueError:
+                                continue
+        except (httpx.TimeoutException, TimeoutError) as exc:
+            raise ProviderError("The model provider timed out. Please try again.", code=ProviderErrorCode.TIMEOUT) from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError("Could not reach the model provider.", code=ProviderErrorCode.NETWORK) from exc
+
+    async def validate_connection(self, model_id: str | None = None) -> dict:
+        target = (model_id or settings.mohalla_fast_model or "gpt-4o-mini").strip()
+        result = await self.complete(
+            CompletionRequest(
+                prompt="Reply with OK.",
+                model_id=target,
+                capability_name="OpenAI Validation",
+                system_prompt="Reply concisely with OK.",
+                max_output_tokens=16,
+                temperature=0.0,
+            )
+        )
+        return {
+            "valid": True,
+            "model_id": result.reported_model_id or target,
+            "sample": result.text.strip()[:80],
+        }

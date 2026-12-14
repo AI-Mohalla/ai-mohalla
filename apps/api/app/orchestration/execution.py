@@ -8,6 +8,7 @@ from app.config import settings
 from app.persistence.models import ExecutionRow
 from app.providers.base import CompletionRequest, ProviderError, DeliveryState
 from app.providers.factory import get_adapter
+from app.providers.limits import reserve
 
 
 def now():
@@ -31,18 +32,34 @@ async def _execute_once(db: Session, execution, adapter=None, remaining_seconds:
     started = perf_counter()
     try:
         with db.begin_nested():
-            claimed = db.execute(update(row_type).where(row_type.id == execution.id, row_type.status == "pending")
-                .values(status="dispatching", started_at=now()))
+            claimed = db.execute(
+                update(row_type)
+                .where(row_type.id == execution.id, row_type.status == "pending")
+                .values(status="dispatching", started_at=now())
+            )
             if claimed.rowcount == 1:
                 if config["mode"] != settings.provider_mode:
-                    raise ProviderError("Execution mode changed; create a new request.", delivery_state=DeliveryState.NOT_DISPATCHED)
+                    raise ProviderError(
+                        "Execution mode changed; create a new request.",
+                        delivery_state=DeliveryState.NOT_DISPATCHED,
+                    )
                 adapter = adapter or get_adapter(config["capability"]["provider_key"])
-                from app.providers.limits import reserve
                 reserve(db, config["capability"]["provider_key"])
     except ProviderError as exc:
-        db.execute(update(row_type).where(row_type.id == execution.id, row_type.status == "pending")
-            .values(status="failed", error=str(exc), finished_at=now(),
-                metadata_json={"error_category": exc.code.value, "delivery_state": exc.delivery_state.value}))
+        db.execute(
+            update(row_type)
+            .where(row_type.id == execution.id, row_type.status == "pending")
+            .values(
+                status="failed",
+                error=str(exc),
+                finished_at=now(),
+                metadata_json={
+                    "error_category": exc.code.value,
+                    "delivery_state": exc.delivery_state.value,
+                    "retry_after_seconds": exc.retry_after_seconds,
+                },
+            )
+        )
         db.commit()
         db.refresh(execution)
         return execution
@@ -55,9 +72,16 @@ async def _execute_once(db: Session, execution, adapter=None, remaining_seconds:
     cancelled = False
     try:
         async with asyncio.timeout(min(config["timeout_seconds"], remaining_seconds) if remaining_seconds is not None else config["timeout_seconds"]):
-            result = await adapter.complete(CompletionRequest(prompt=config["prompt"],
-                model_id=config["capability"]["model_id"], capability_name=config["capability"]["name"],
-                max_output_tokens=config["max_output_tokens"], json_mode=config.get("routing_options", {}).get("require_json_mode", False), temperature=config.get("sampling", {}).get("temperature", 0.3)))
+            result = await adapter.complete(
+                CompletionRequest(
+                    prompt=config["prompt"],
+                    model_id=config["capability"]["model_id"],
+                    capability_name=config["capability"]["name"],
+                    max_output_tokens=config["max_output_tokens"],
+                    json_mode=config.get("routing_options", {}).get("require_json_mode", False),
+                    temperature=config.get("sampling", {}).get("temperature"),
+                )
+            )
         if len(result.text) > 200_000:
             raise ProviderError("Provider output exceeded the storage limit.", delivery_state=DeliveryState.RESPONSE_RECEIVED)
         output, status = result.text, "succeeded"
@@ -66,7 +90,11 @@ async def _execute_once(db: Session, execution, adapter=None, remaining_seconds:
     except ProviderError as exc:
         error = str(exc)
         status = "outcome_unknown" if exc.delivery_state == DeliveryState.UNKNOWN else "failed"
-        metadata.update(error_category=exc.code.value, delivery_state=exc.delivery_state.value, retry_after_seconds=exc.retry_after_seconds)
+        metadata.update(
+            error_category=exc.code.value,
+            delivery_state=exc.delivery_state.value,
+            retry_after_seconds=exc.retry_after_seconds,
+        )
     except asyncio.CancelledError:
         cancelled = True
         error, status = "Execution interrupted; remote outcome unknown. Not retried.", "outcome_unknown"

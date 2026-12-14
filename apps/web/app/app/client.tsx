@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTaskCache } from "./task-cache";
 import { Icon, type IconName } from "../components/ui-icon";
+import { SelectionTile, StatusIndicator, providerLabel } from "../components/ui";
 export type Execution = {
     id: string;
     ordinal: number;
@@ -115,7 +116,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 function message(e: unknown) { return e instanceof Error ? e.message : "Something went wrong. Your saved work is still available."; }
 export function Status({ value }: {
     value: string;
-}) { return <span className={`ws-status status-${value}`}>{value.replaceAll("_", " ")}</span>; }
+}) { return <StatusIndicator value={value} />; }
 export function Notice({ error }: {
     error: string;
 }) { return error ? <p className="ws-error" role="alert">{error}</p> : null; }
@@ -254,6 +255,7 @@ export function NewTask({ context }: { context?: Run }) {
                 body: JSON.stringify({ goal: submittedGoal, preference }),
             });
             cache.put(result);
+            window.dispatchEvent(new Event("mohalla-usage-updated"));
             try { sessionStorage.removeItem(draftKey); } catch {}
             router.push(`/app/tasks/${result.run_id}`);
         } catch (e) {
@@ -295,27 +297,120 @@ export function NewTask({ context }: { context?: Run }) {
 
 export function History({ labs = false }: {
     labs?: boolean;
-}) { const [rows, setRows] = useState<{
-    id?: string;
-    run_id?: string;
-    goal: string;
-    status: string;
-    created_at: string;
-    preview?: string;
-}[]>([]); const [cursor, setCursor] = useState<string | null>(null); const [busy, setBusy] = useState(true); const [error, setError] = useState(""); async function load(next?: string) { setBusy(true); setError(""); try {
-    const data = await api<{
-        items: typeof rows;
-        next_cursor: string | null;
-    }>(`${labs ? "/labs" : "/runs"}${next ? `?cursor=${encodeURIComponent(next)}` : ""}`);
-    setRows(old => next ? [...old, ...data.items] : data.items);
-    setCursor(data.next_cursor);
+}) {
+    const [tab, setTab] = useState<"chats" | "runs">("chats");
+    const [chatSessions, setChatSessions] = useState<{
+        id: string;
+        title: string;
+        default_preference: string;
+        updated_at: string;
+    }[]>([]);
+    const [rows, setRows] = useState<{
+        id?: string;
+        run_id?: string;
+        goal: string;
+        status: string;
+        created_at: string;
+        preview?: string;
+    }[]>([]);
+    const [cursor, setCursor] = useState<string | null>(null);
+    const [busy, setBusy] = useState(true);
+    const [error, setError] = useState("");
+
+    async function load(next?: string) {
+        setBusy(true);
+        setError("");
+        try {
+            if (!labs && !next) {
+                const chats = await api<typeof chatSessions>("/chat/sessions");
+                setChatSessions(chats);
+            }
+            const data = await api<{
+                items: typeof rows;
+                next_cursor: string | null;
+            }>(`${labs ? "/labs" : "/runs"}${next ? `?cursor=${encodeURIComponent(next)}` : ""}`);
+            setRows(old => next ? [...old, ...data.items] : data.items);
+            setCursor(data.next_cursor);
+        } catch (e) {
+            setError(message(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    useEffect(() => { void load(); }, [labs]);
+
+    return (
+        <>
+            <Heading
+                eyebrow={labs ? "EXPERIMENT LABS" : "HISTORY"}
+                title={labs ? "A little room to experiment." : "Pick up where you left off."}
+                description={labs ? "Compare explicit configurations. Keep the results, including what didn’t work." : "Your persistent Chat Mode conversations, single runs, and execution traces."}
+            />
+            <div className="ws-actions">
+                <Link className="button" href={labs ? "/app/labs/new" : "/app"}>
+                    {labs ? "New comparison" : "New chat"}
+                </Link>
+                {!labs && (
+                    <div className="chat-priority-pills" role="tablist" aria-label="History category">
+                        <button type="button" role="tab" aria-selected={tab === "chats"} aria-pressed={tab === "chats"} onClick={() => setTab("chats")}>
+                            Chat Sessions ({chatSessions.length})
+                        </button>
+                        <button type="button" role="tab" aria-selected={tab === "runs"} aria-pressed={tab === "runs"} onClick={() => setTab("runs")}>
+                            Single Runs ({rows.length})
+                        </button>
+                    </div>
+                )}
+            </div>
+            <Notice error={error} />
+            {error && <button className="secondary-button" onClick={() => load()}>Reload</button>}
+
+            {!labs && tab === "chats" ? (
+                <>
+                    {!busy && !error && !chatSessions.length && (
+                        <div className="ws-card ws-empty">
+                            <h2>Your first conversation starts in Chat Mode.</h2>
+                            <p>Ask for an outcome and your persistent multi-turn thread will be saved here.</p>
+                        </div>
+                    )}
+                    <div className="ws-list">
+                        {chatSessions.map(s => (
+                            <Link className="ws-card ws-history-row" href={`/app?session=${s.id}`} key={s.id}>
+                                <div>
+                                    <h2>{s.title}</h2>
+                                    <p>Priority: {s.default_preference} · Updated {new Date(s.updated_at).toLocaleString()}</p>
+                                </div>
+                                <Status value="succeeded" />
+                            </Link>
+                        ))}
+                    </div>
+                </>
+            ) : (
+                <>
+                    {!busy && !error && !rows.length && (
+                        <div className="ws-card ws-empty">
+                            <h2>{labs ? "Your first comparison starts here." : "A fresh page for your ideas."}</h2>
+                            <p>{labs ? "Choose two configurations and see how they approach the same task." : "Start a task and its answer will be saved here automatically."}</p>
+                        </div>
+                    )}
+                    <div className="ws-list">
+                        {rows.map(row => (
+                            <Link className="ws-card ws-history-row" href={labs ? `/app/labs/${row.id}` : `/app/tasks/${row.run_id}`} key={row.id || row.run_id}>
+                                <div>
+                                    <h2>{presentGoal(row.goal).text.slice(0, 100)}</h2>
+                                    <p>{row.preview?.slice(0, 150) || new Date(row.created_at).toLocaleString()}</p>
+                                </div>
+                                <Status value={row.status} />
+                            </Link>
+                        ))}
+                    </div>
+                    {cursor && !busy && <button className="secondary-button" onClick={() => load(cursor)}>Load more</button>}
+                </>
+            )}
+            {busy && <p role="status">Loading saved work…</p>}
+        </>
+    );
 }
-catch (e) {
-    setError(message(e));
-}
-finally {
-    setBusy(false);
-} } useEffect(() => { void load(); }, [labs]); return <><Heading eyebrow={labs ? "EXPERIMENT LABS" : "YOUR TASKS"} title={labs ? "A little room to experiment." : "Pick up where you left off."} description={labs ? "Compare explicit configurations. Keep the results, including what didn’t work." : "Your saved answers and execution details, all in one place."}/><div className="ws-actions"><Link className="button" href={labs ? "/app/labs/new" : "/app"}>{labs ? "New comparison" : "New task"}</Link></div><Notice error={error}/>{error && <button className="secondary-button" onClick={() => load()}>Reload</button>}{!busy && !error && !rows.length && <div className="ws-card ws-empty"><h2>{labs ? "Your first comparison starts here." : "A fresh page for your ideas."}</h2><p>{labs ? "Choose two configurations and see how they approach the same task." : "Start a task and its answer will be saved here automatically."}</p></div>}<div className="ws-list">{rows.map(row => <Link className="ws-card ws-history-row" href={labs ? `/app/labs/${row.id}` : `/app/tasks/${row.run_id}`} key={row.id || row.run_id}><div><h2>{presentGoal(row.goal).text.slice(0, 100)}</h2><p>{row.preview?.slice(0, 150) || new Date(row.created_at).toLocaleString()}</p></div><Status value={row.status}/></Link>)}</div>{busy && <p role="status">Loading saved work…</p>}{cursor && !busy && <button className="secondary-button" onClick={() => load(cursor)}>Load more</button>}</>; }
 function refinementGoal(run: Run) {
     const excerpt = (text: string, limit: number) => text.length > limit
         ? `${text.slice(0, limit)}\n[Excerpt ends; see the saved task for the full text.]` : text;
@@ -405,7 +500,7 @@ export function NewComparison() {
         pending.current = false;
         setBusy(false);
     } }
-    return <><Heading eyebrow="NEW COMPARISON" title="Same task. Different approaches." description="Choose the variables, review the calls, then let Labs do the work."/><form className="ws-stack" onSubmit={submit}><fieldset disabled={busy} className="ws-card"><legend>1 · Task</legend><label htmlFor="labs-goal">What should every configuration work on?</label><textarea id="labs-goal" required maxLength={20000} rows={5} value={goal} onChange={e => setGoal(e.target.value)} placeholder="Enter a text task you have permission to use."/></fieldset><fieldset disabled={busy} className="ws-card"><legend>2 · Candidates</legend><p className="ws-help">Choose 2–3 configurations. Different instructions can be compared on the same model.</p>{configs.map((c, i) => <div className="ws-candidate" key={i}><label htmlFor={`candidate-${i}`}>Candidate {String.fromCharCode(65 + i)}</label><select id={`candidate-${i}`} required value={c.capability_id} onChange={e => update(i, { capability_id: e.target.value })}><option value="">Select a capability</option>{options.map(o => <option key={o.id} value={o.id}>{o.name} · {o.provider} · {o.model}</option>)}</select><label htmlFor={`instructions-${i}`}>Additional instructions (optional)</label><textarea id={`instructions-${i}`} rows={2} maxLength={4000} value={c.instructions} onChange={e => update(i, { instructions: e.target.value })}/><details><summary>Effective user prompt</summary><pre className="ws-output">{goal}{c.instructions ? `\n\nAdditional instructions:\n${c.instructions}` : ""}</pre><p className="ws-help">OpenAI-compatible calls additionally use the Mohalla system instruction and temperature 0.3. Anthropic uses default sampling.</p></details>{configs.length > 2 && <button className="text-button" type="button" onClick={() => setConfigs(configs.filter((_, index) => index !== i))}>Remove candidate</button>}</div>)}{configs.length < 3 && <button type="button" className="secondary-button" onClick={() => setConfigs([...configs, { capability_id: options[0]?.id || "", instructions: "" }])}>Add candidate</button>}<details className="ws-details"><summary>Execution limits</summary><label htmlFor="repetitions">Repetitions per candidate</label><select id="repetitions" value={repetitions} onChange={e => setRepetitions(Number(e.target.value))}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select><label htmlFor="token-limit">Maximum output tokens per call</label><input id="token-limit" type="number" min={1} max={4096} required value={tokens} onChange={e => setTokens(Number(e.target.value))}/></details></fieldset><section className="ws-card"><span className="eyebrow">3 · REVIEW</span><h2>{configs.length * repetitions} planned calls</h2><p>{configs.length} candidates × {repetitions} repetition{repetitions > 1 ? "s" : ""} · sequential execution</p><p>{tokens.toLocaleString()} output tokens per call · up to 60 seconds per call · 10-minute comparison deadline from submission</p><p className="ws-help">{mode === "mock" ? "Demo mode: no paid model calls. Results are simulated." : "Live mode: these calls may incur provider costs. Token limits are not an invoice guarantee."} You can leave the page after starting; a worker executes saved comparisons.</p><Notice error={error}/><div className="ws-actions"><button className="button" disabled={busy || !goal.trim() || configs.some(c => !c.capability_id)}>{busy ? "Saving comparison…" : "Start comparison"}</button><Link href="/app/labs" className="secondary-button">Saved comparisons</Link></div></section></form></>;
+    return <><Heading eyebrow="NEW COMPARISON" title="Same task. Different approaches." description="Choose the variables, review the calls, then let Labs do the work."/><form className="ws-stack" onSubmit={submit}><fieldset disabled={busy} className="ws-card"><legend>1 · Task</legend><label htmlFor="labs-goal">What should every configuration work on?</label><textarea id="labs-goal" required maxLength={20000} rows={5} value={goal} onChange={e => setGoal(e.target.value)} placeholder="Enter a text task you have permission to use."/></fieldset><fieldset disabled={busy} className="ws-card"><legend>2 · Candidates</legend><p className="ws-help">Choose 2–3 configurations using the model tiles below. Different instructions can also be compared on the same model.</p>{configs.map((c, i) => <div className="ws-candidate" key={i}><label id={`candidate-label-${i}`}>Candidate {String.fromCharCode(65 + i)}</label><div className="ui-tile-grid cols-2" role="group" aria-labelledby={`candidate-label-${i}`} style={{ marginBottom: 12 }}>{options.map(o => <SelectionTile key={o.id} compact selected={c.capability_id === o.id} onSelect={() => update(i, { capability_id: o.id })} provider={o.provider} title={o.name} subtitle={`${providerLabel(o.provider)} · ${o.model}`} badges={[o.mode]} />)}</div><label htmlFor={`instructions-${i}`}>Additional instructions (optional)</label><textarea id={`instructions-${i}`} rows={2} maxLength={4000} value={c.instructions} onChange={e => update(i, { instructions: e.target.value })}/><details><summary>Effective user prompt</summary><pre className="ws-output">{goal}{c.instructions ? `\n\nAdditional instructions:\n${c.instructions}` : ""}</pre><p className="ws-help">OpenAI-compatible calls additionally use the Mohalla system instruction and temperature 0.3. Anthropic uses default sampling.</p></details>{configs.length > 2 && <button className="text-button" type="button" onClick={() => setConfigs(configs.filter((_, index) => index !== i))}>Remove candidate</button>}</div>)}{configs.length < 3 && <button type="button" className="secondary-button" onClick={() => setConfigs([...configs, { capability_id: options[0]?.id || "", instructions: "" }])}>Add candidate</button>}<details className="ws-details"><summary>Execution limits</summary><label htmlFor="repetitions">Repetitions per candidate</label><select id="repetitions" value={repetitions} onChange={e => setRepetitions(Number(e.target.value))}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select><label htmlFor="token-limit">Maximum output tokens per call</label><input id="token-limit" type="number" min={1} max={4096} required value={tokens} onChange={e => setTokens(Number(e.target.value))}/></details></fieldset><section className="ws-card"><span className="eyebrow">3 · REVIEW</span><h2>{configs.length * repetitions} planned calls</h2><p>{configs.length} candidates × {repetitions} repetition{repetitions > 1 ? "s" : ""} · sequential execution</p><p>{tokens.toLocaleString()} output tokens per call · up to 60 seconds per call · 10-minute comparison deadline from submission</p><p className="ws-help">{mode === "mock" ? "Demo mode: no paid model calls. Results are simulated." : "Live mode: these calls may incur provider costs. Token limits are not an invoice guarantee."} You can leave the page after starting; a worker executes saved comparisons.</p><Notice error={error}/><div className="ws-actions"><button className="button" disabled={busy || !goal.trim() || configs.some(c => !c.capability_id)}>{busy ? "Saving comparison…" : "Start comparison"}</button><Link href="/app/labs" className="secondary-button">Saved comparisons</Link></div></section></form></>;
 }
 function Assessment({ experiment, execution, onSaved }: {
     experiment: string;

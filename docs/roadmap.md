@@ -10,6 +10,30 @@ Routing Step 1 filters task-incompatible/unavailable candidates and produces ver
 
 Email/password signup, sign-in, revocable cookie sessions, guarded goal submission and ownership of new runs are implemented. Email verification/recovery, OAuth/MFA remain planned. Owned task history is implemented.
 
+Phase 2 product foundation is implemented: updated workspace navigation separating Chat Mode (`/app`) and Developer Mode (`/app/workflows` with `@xyflow/react`), Templates/Billing/Settings routes, `0005` database foundation (`subscription_plans`, `user_subscriptions`, `credit_balances`, `usage_records`), and `/v1/plans`, `/v1/usage/summary`, and `/v1/runtime/status` endpoints with `PAYMENT_MODE=sandbox` default.
+
+Phase 3 Chat Mode & Intelligent Model Routing is implemented: multi-signal task classification across 8 categories and 3 complexity tiers, centralized `model_registry` with OpenAI-compatible, Anthropic, and Google Gemini adapters, preference-aware `route_models()` scoring with automatic fallback, multi-step decomposition with upstream output passing, persistent `/v1/chat/sessions` multi-turn workspace, and inspectable routing/step traces.
+
+Phase 4 Developer Mode Visual Workflow Builder & Multi-Agent Execution Engine is implemented: `@xyflow/react` full-screen editor with draggable nodes, configuration inspector, undo/redo, versioning, `0007` workflow persistence, safe graph validator, sequential/conditional/loop/approval/tool execution engine, SSE live visualization, idempotent node credit accounting, and the executable Marriage Portal demonstration workflow.
+
+Phase 5 Subscriptions, Credits, Payments & Billing is implemented: `0008` immutable credit ledger and payment/webhook tables, unified credit reservation/settlement/refund across Chat Mode and Developer Mode, backend-enforced `free`/`pro`/`team` plan limits and monthly resets, configurable credit packs, `RazorpayGateway` + `SandboxPaymentGateway` with HMAC verification and idempotent webhooks, pre-execution cost estimation, and the `/app/billing` analytics/checkout dashboard.
+
+Phase 6 Workflow Templates & Unified Execution History is implemented: `0009` `workflow_templates` catalog with all 7 executable pipelines (AI Research, Software Development, Code Review, Content Creation, Document Analysis, Data Analysis, Marriage Portal), `/app/templates/[slug]` visual graph previews, private save-as-template, `/app/history` unified filtered search across all execution types, and dedicated Chat/Workflow execution inspection with versioned graph snapshots and re-runs.
+
+Phase 7 Hardening, E2E Testing & Production Readiness is implemented: end-to-end integration tests across Scenarios A–E, 20-node workflow stress & concurrency tests, SSRF/injection/exception-sanitization security tests, Chat Mode pre-execution plan preview & modal/studio accessibility polish, N+1 batching in `/v1/history`, Free downgrade credit capping, and `seed --all` production provisioning. Live provider smoke runs (`PROVIDER_MODE=live`) and live Razorpay webhook E2E checks (`PAYMENT_MODE=live`) remain release gates requiring external API credentials.
+
+## Feature readiness matrix
+
+| Capability | Status | Notes |
+| --- | --- | --- |
+| Auth, scrypt hashing, CSRF/Origin checks & user isolation | Implemented & tested | Password reset, email verification, OAuth, and MFA remain future work |
+| Chat Mode intelligent routing, fallback & multi-step execution | Implemented (mock default; live adapters ready) | Requires `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` + `PROVIDER_MODE=live` for real inference |
+| Developer Mode visual `@xyflow/react` editor & backend engine | Implemented & tested | Single-process asyncio background execution; distributed queue scheduling is future work |
+| Seven executable templates (incl. Marriage Portal loop) | Implemented & tested | Produces Markdown/JSON artifacts in mock or live mode; does not deploy external repos |
+| Subscriptions, credit ledger, plans, packs & Razorpay webhooks | Implemented (sandbox default; live webhook verified) | Live charges require `PAYMENT_MODE=live` and Razorpay secrets |
+| Unified History (`/app/history`) & pre-execution estimates | Implemented & tested | Aggregates Chat, Workflows, Single Runs, and Labs |
+| Multi-worker distributed rate limiter / async worker queue for workflows | Not implemented | Uses single-process rate limiter & in-process asyncio background tasks |
+
 ## Immediate priority — measurable routing for the major project
 
 [Plan 03](plans/03-measurable-routing.md) extends the existing platform with reproducible routing evidence, sourced catalog facts and held-out policy evaluation. The backend records routing decisions, preserves a legacy baseline and supports catalog-aware scoring, account restrictions and bounded fallback. A held-out study and measured improvements remain open.

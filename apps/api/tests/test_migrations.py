@@ -26,12 +26,52 @@ def test_migrations_round_trip_with_percent_in_url(tmp_path: Path, monkeypatch: 
     command.upgrade(config, "head")
     engine = create_engine(url)
     try:
-        assert {"capabilities", "runs"}.issubset(inspect(engine).get_table_names())
+        assert {
+            "capabilities",
+            "runs",
+            "subscription_plans",
+            "user_subscriptions",
+            "credit_balances",
+            "usage_records",
+            "model_registry",
+            "chat_sessions",
+            "chat_messages",
+            "workflows",
+            "workflow_versions",
+            "workflow_nodes",
+            "workflow_edges",
+            "workflow_executions",
+            "node_executions",
+            "execution_logs",
+            "credit_transactions",
+            "credit_packs",
+            "payment_records",
+            "webhook_events",
+            "workflow_templates",
+            "user_provider_configs",
+            "provider_quotas",
+            "routing_settings",
+            "execution_attempts",
+        }.issubset(inspect(engine).get_table_names())
         command.check(config)
         command.downgrade(config, "base")
         assert "runs" not in inspect(engine).get_table_names()
+        assert "workflows" not in inspect(engine).get_table_names()
+        assert "payment_records" not in inspect(engine).get_table_names()
+        assert "workflow_templates" not in inspect(engine).get_table_names()
+        assert "user_provider_configs" not in inspect(engine).get_table_names()
+        assert "provider_quotas" not in inspect(engine).get_table_names()
+        assert "routing_settings" not in inspect(engine).get_table_names()
+        assert "execution_attempts" not in inspect(engine).get_table_names()
         command.upgrade(config, "head")
         assert "runs" in inspect(engine).get_table_names()
+        assert "workflows" in inspect(engine).get_table_names()
+        assert "payment_records" in inspect(engine).get_table_names()
+        assert "workflow_templates" in inspect(engine).get_table_names()
+        assert "user_provider_configs" in inspect(engine).get_table_names()
+        assert "provider_quotas" in inspect(engine).get_table_names()
+        assert "routing_settings" in inspect(engine).get_table_names()
+        assert "execution_attempts" in inspect(engine).get_table_names()
     finally:
         engine.dispose()
 
@@ -73,7 +113,7 @@ def test_adopt_startup_tables_preserves_data(tmp_path, monkeypatch, all_tables, 
         command.check(config)
         with engine.connect() as connection:
             assert connection.exec_driver_sql("SELECT goal FROM experiments").scalar_one() == "Preserve this task"
-            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0005"
+            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0012"
     finally:
         engine.dispose()
 

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./ui-icon";
 export type Theme = "system" | "light" | "dark";
 const options: { value: Theme; label: string; description: string }[] = [
-  { value: "system", label: "System", description: "Match your device" },
-  { value: "light", label: "Light", description: "A little warmth" },
-  { value: "dark", label: "Dark", description: "Easy on the eyes" },
+  { value: "system", label: "System", description: "Follow device setting" },
+  { value: "light", label: "Light", description: "Mineral alabaster" },
+  { value: "dark", label: "Dark", description: "Obsidian pine" },
 ];
 
 export function ThemePicker({ value, onChange }: { value: Theme; onChange: (value: Theme) => void }) {
