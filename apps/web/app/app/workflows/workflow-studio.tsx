@@ -143,7 +143,7 @@ function defaultStarterGraph(): { nodes: Node<FlowNodeData>[]; edges: Edge[] } {
                     role: "Architect",
                     model_registry_id: "anthropic-claude-sonnet",
                     provider_key: "anthropic",
-                    model_id: "claude-3-5-sonnet-latest",
+                    model_id: "claude-sonnet-4-20250514",
                     temperature: 0.3,
                     max_output_tokens: 2048,
                     timeout_seconds: 60,

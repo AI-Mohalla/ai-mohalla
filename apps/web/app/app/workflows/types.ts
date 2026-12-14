@@ -18,6 +18,8 @@ export type ModelOption = {
     cost_tier: number;
     quality_tier: number;
     latency_tier: number;
+    provider_configured?: boolean;
+    credential_source?: string;
 };
 
 export type ApiNodeSpec = {

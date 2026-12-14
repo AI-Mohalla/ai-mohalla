@@ -1,9 +1,11 @@
-"""Chat Mode sessions, multi-turn orchestration, and centralized model registry endpoints."""
+"""Chat Mode sessions, multi-turn orchestration, streaming, and centralized model registry endpoints."""
+import json
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -23,8 +25,8 @@ from app.domain.models import Preference
 from app.orchestration.chat_pipeline import ChatOrchestrator
 from app.persistence.database import get_session
 from app.persistence.models import ChatMessageRow, ChatSessionRow, UserRow
-from app.providers.factory import is_configured
-from app.registry.models_catalog import models_from_rows
+from app.providers.factory import is_configured, user_provider_sources
+from app.registry.models_catalog import models_for_user
 
 chat_router = APIRouter(tags=["Chat & Model Registry"])
 
@@ -73,9 +75,10 @@ def _session_summary(row: ChatSessionRow) -> ChatSessionSummaryOut:
 @chat_router.get("/v1/models", response_model=list[ModelRegistryOut])
 def list_models(
     session: Session = Depends(get_session),
-    _: UserRow = Depends(current_user),
+    user: UserRow = Depends(current_user),
 ) -> list[ModelRegistryOut]:
-    specs = models_from_rows(session)
+    specs = models_for_user(session, user.id)
+    sources = user_provider_sources(session, user.id)
     return [
         ModelRegistryOut(
             id=item.id,
@@ -96,7 +99,8 @@ def list_models(
             latency_tier=item.latency_tier,
             min_plan_tier=item.min_plan_tier,
             available=item.available,
-            provider_configured=is_configured(item.provider_key),
+            provider_configured=(item.provider_key in sources) or is_configured(item.provider_key),
+            credential_source=sources.get(item.provider_key, "mock"),
         )
         for item in specs
     ]
@@ -226,3 +230,37 @@ async def send_chat_message(
         user_message=_message_out(user_msg),
         assistant_message=_message_out(assistant_msg),
     )
+
+
+@chat_router.post(
+    "/v1/chat/sessions/{session_id}/messages/stream",
+    dependencies=[Depends(trusted_write)],
+)
+async def stream_chat_message(
+    session_id: str,
+    body: ChatMessageCreate,
+    db: Session = Depends(get_session),
+    user: UserRow = Depends(current_user),
+) -> StreamingResponse:
+    row = owned(db, ChatSessionRow, session_id, user.id)
+    pref = body.preference or Preference(row.default_preference)
+    orchestrator = ChatOrchestrator(db, user.id)
+
+    async def event_stream():
+        try:
+            async for event_name, payload in orchestrator.stream_message(row, body.content, pref):
+                if event_name == "done":
+                    turn = ChatTurnOut(
+                        session=_session_summary(payload["session"]),
+                        user_message=_message_out(payload["user_message"]),
+                        assistant_message=_message_out(payload["assistant_message"]),
+                    )
+                    yield f"event: done\ndata: {turn.model_dump_json()}\n\n"
+                else:
+                    yield f"event: {event_name}\ndata: {json.dumps(payload)}\n\n"
+        except InsufficientCreditsError as exc:
+            yield f"event: error\ndata: {json.dumps({'detail': str(exc), 'status': 402})}\n\n"
+        except Exception as exc:
+            yield f"event: error\ndata: {json.dumps({'detail': str(exc) or 'Streaming failed.'})}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")

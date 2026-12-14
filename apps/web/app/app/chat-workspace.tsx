@@ -29,6 +29,7 @@ type ExecutionStepTrace = {
     selected_model_name: string;
     provider_key: string;
     model_identifier: string;
+    credential_source?: string;
     selection_reason: string;
     fallback_used: boolean;
     fallback_from?: string | null;
@@ -231,6 +232,7 @@ function TraceInspector({ msg }: { msg: ChatMessage }) {
                                             <strong>Step {step.step_index}: {step.title}</strong>
                                             <div className="chat-step-model">
                                                 {step.selected_model_name} (<code>{step.provider_key}/{step.model_identifier}</code>)
+                                                {step.credential_source ? ` · ${step.credential_source.toUpperCase()}` : ""}
                                                 {" · "}
                                                 <span className="tabular">{step.duration_ms} ms</span>
                                                 {step.fallback_used && step.fallback_from
@@ -274,6 +276,8 @@ export function ChatWorkspace() {
     const [loadingDetail, setLoadingDetail] = useState(false);
     const [sending, setSending] = useState(false);
     const [pendingUserPrompt, setPendingUserPrompt] = useState("");
+    const [streamText, setStreamText] = useState("");
+    const [streamStage, setStreamStage] = useState("");
     const [showPlanPreview, setShowPlanPreview] = useState(false);
     const [estimate, setEstimate] = useState<ChatPlanEstimate | null>(null);
     const [error, setError] = useState("");
@@ -402,6 +406,8 @@ export function ChatWorkspace() {
         setSending(true);
         setError("");
         setPendingUserPrompt(trimmed);
+        setStreamText("");
+        setStreamStage("Understanding task and selecting optimal route…");
         setInput("");
 
         try {
@@ -415,14 +421,75 @@ export function ChatWorkspace() {
                 setActiveSession(created);
             }
 
-            const turn = await api<{
+            const response = await fetch(`/backend/v1/chat/sessions/${targetSessionId}/messages/stream`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: trimmed, preference }),
+            });
+            if (!response.ok || !response.body) {
+                let detail = "Could not send message.";
+                try {
+                    const errJson = await response.json();
+                    if (errJson?.detail) detail = String(errJson.detail);
+                } catch {}
+                throw new Error(detail);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+            let completedTurn: {
                 session: ChatSessionSummary;
                 user_message: ChatMessage;
                 assistant_message: ChatMessage;
-            }>(`/chat/sessions/${targetSessionId}/messages`, {
-                method: "POST",
-                body: JSON.stringify({ content: trimmed, preference }),
-            });
+            } | null = null;
+
+            const processBlock = (block: string) => {
+                let eventName = "message";
+                const dataLines: string[] = [];
+                for (const line of block.split("\n")) {
+                    if (line.startsWith("event:")) eventName = line.slice(6).trim();
+                    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+                }
+                if (!dataLines.length) return;
+                const payload = JSON.parse(dataLines.join("\n"));
+                if (eventName === "step_start") {
+                    setStreamStage(
+                        `Step ${payload.step_index}/${payload.total_steps}: ${payload.title} · ${payload.model_name}`,
+                    );
+                } else if (eventName === "delta") {
+                    if (typeof payload.text === "string") {
+                        setStreamText(prev => prev + payload.text);
+                    }
+                } else if (eventName === "error") {
+                    throw new Error(String(payload.detail || "Execution error during streaming."));
+                } else if (eventName === "done") {
+                    completedTurn = payload;
+                }
+            };
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const parts = buffer.split("\n\n");
+                buffer = parts.pop() || "";
+                for (const part of parts) {
+                    if (part.trim()) processBlock(part);
+                }
+            }
+            if (buffer.trim()) {
+                processBlock(buffer);
+            }
+
+            if (!completedTurn) {
+                throw new Error("Stream ended before completion.");
+            }
+            const turn = completedTurn as {
+                session: ChatSessionSummary;
+                user_message: ChatMessage;
+                assistant_message: ChatMessage;
+            };
 
             setActiveSession(prev => ({
                 ...turn.session,
@@ -440,6 +507,8 @@ export function ChatWorkspace() {
         } finally {
             setSending(false);
             setPendingUserPrompt("");
+            setStreamText("");
+            setStreamStage("");
         }
     }
 
@@ -579,7 +648,8 @@ export function ChatWorkspace() {
                                         </div>
                                         {msg.execution_trace?.is_mock && (
                                             <p className="demo-notice">
-                                                Sandbox mock response · no external provider credentials consumed
+                                                Sandbox mock response · no external provider credentials consumed ·{" "}
+                                                <Link href="/app/settings">Connect API keys or Ollama →</Link>
                                             </p>
                                         )}
                                         <Notice error={msg.error || ""} />
@@ -598,8 +668,9 @@ export function ChatWorkspace() {
                                     <div className="chat-msg chat-msg-assistant">
                                         <div className="task-working" role="status">
                                             <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
-                                            <span>Classifying task, planning steps, and executing routed models…</span>
+                                            <span>{streamStage || "Classifying task, planning steps, and executing routed models…"}</span>
                                         </div>
+                                        {streamText && <pre className="ws-output">{streamText}</pre>}
                                     </div>
                                 </>
                             )}

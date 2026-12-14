@@ -35,8 +35,8 @@ from app.persistence.models import (
     WorkflowVersionRow,
 )
 from app.providers.base import CompletionRequest, ProviderError
-from app.providers.factory import get_adapter
-from app.registry.models_catalog import models_from_rows
+from app.providers.factory import get_adapter, get_adapter_for_user, has_active_user_provider
+from app.registry.models_catalog import models_for_user, models_from_rows
 from app.workflows.expressions import (
     evaluate_condition,
     extract_template_references,
@@ -189,7 +189,7 @@ def create_workflow_execution(
     input_payload: dict[str, Any],
 ) -> WorkflowExecutionRow:
     graph = WorkflowGraph.model_validate(version.graph_json)
-    models = models_from_rows(db)
+    models = models_for_user(db, user_id)
     models_by_id = {m.id: m for m in models}
     validation = validate_workflow_graph(graph, models_by_id)
     if not validation.valid:
@@ -294,7 +294,7 @@ async def run_workflow_execution(
         incoming[edge.target_node_key].append(edge)
     forward_parents = _compute_forward_parents(graph)
 
-    models = models_from_rows(db)
+    models = models_for_user(db, exec_row.user_id)
     models_by_id = {m.id: m for m in models}
 
     if resume_decision and exec_row.checkpoint_state:
@@ -428,7 +428,8 @@ async def run_workflow_execution(
                 raw_sys = str(node.config.get("system_instructions") or "").strip()
                 rendered_sys = render_template(raw_sys, context) if raw_sys else ""
                 role_name = str(node.config.get("role") or "Assistant").strip()
-                if settings.provider_mode == "mock":
+                user_has_live = has_active_user_provider(db, exec_row.user_id, spec.provider_key)
+                if settings.provider_mode == "mock" and not user_has_live:
                     role_tag = f"wf_role:{role_name.lower()} "
                     system_prompt = f"{role_tag}{rendered_sys}".strip()
                 else:
@@ -445,6 +446,7 @@ async def run_workflow_execution(
 
                 result, retries_used = await _execute_agent_with_retries(
                     db=db,
+                    user_id=exec_row.user_id,
                     execution_id=execution_id,
                     node_exec=node_exec,
                     spec=spec,
@@ -754,6 +756,7 @@ async def run_workflow_execution(
 async def _execute_agent_with_retries(
     *,
     db: Session,
+    user_id: str | None = None,
     execution_id: str,
     node_exec: NodeExecutionRow,
     spec: ModelSpec,
@@ -768,7 +771,10 @@ async def _execute_agent_with_retries(
     retries_used = 0
     for attempt in range(max_retries + 1):
         try:
-            adapter = get_adapter(spec.provider_key)
+            if user_id and has_active_user_provider(db, user_id, spec.provider_key):
+                adapter, _ = get_adapter_for_user(db, user_id, spec.provider_key)
+            else:
+                adapter = get_adapter(spec.provider_key)
             req = CompletionRequest(
                 prompt=prompt,
                 model_id=spec.model_id,

@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.models import ModelSpec
-from app.persistence.models import ModelRegistryRow
+from app.persistence.models import ModelRegistryRow, UserProviderConfigRow
 
 
 def default_model_registry() -> list[ModelSpec]:
@@ -52,9 +52,9 @@ def default_model_registry() -> list[ModelSpec]:
         ),
         ModelSpec(
             id="anthropic-claude-sonnet",
-            name="Claude 3.5 Sonnet",
+            name="Claude Sonnet 4",
             provider_key="anthropic",
-            model_id="claude-3-5-sonnet-latest",
+            model_id="claude-sonnet-4-20250514",
             description="Precision coding, system architecture, and nuanced long-form technical writing.",
             supported_tasks=["explain", "summarize", "code", "architecture", "analysis", "writing", "research", "other"],
             strengths=["architecture", "code", "writing"],
@@ -75,7 +75,7 @@ def default_model_registry() -> list[ModelSpec]:
             id="anthropic-claude-haiku",
             name="Claude 3.5 Haiku",
             provider_key="anthropic",
-            model_id="claude-3-5-haiku-latest",
+            model_id="claude-3-5-haiku-20241022",
             description="Responsive lightweight assistant suited for rapid drafting, editing, and summaries.",
             supported_tasks=["explain", "summarize", "writing", "other"],
             strengths=["writing", "summarize"],
@@ -176,3 +176,63 @@ def models_from_rows(session: Session) -> list[ModelSpec]:
         seed_model_registry(session)
         rows = session.scalars(select(ModelRegistryRow).order_by(ModelRegistryRow.id)).all()
     return [row_to_model_spec(row) for row in rows]
+
+
+def models_for_user(session: Session, user_id: str | None) -> list[ModelSpec]:
+    """Return shared registry models plus any user-registered Ollama / custom models."""
+    base_models = models_from_rows(session)
+    if not user_id:
+        return base_models
+    known_ids = {m.id for m in base_models}
+    configs = session.scalars(
+        select(UserProviderConfigRow).where(
+            UserProviderConfigRow.user_id == user_id,
+            UserProviderConfigRow.is_enabled.is_(True),
+        )
+    ).all()
+    extras: list[ModelSpec] = []
+    for cfg in configs:
+        if not cfg.custom_models:
+            continue
+        for raw in cfg.custom_models:
+            model_id = str(raw.get("model_id") if isinstance(raw, dict) else raw).strip()
+            if not model_id:
+                continue
+            spec_id = f"{cfg.provider_key}:{model_id}"
+            if spec_id in known_ids:
+                continue
+            known_ids.add(spec_id)
+            label = (
+                str(raw.get("name") or model_id)
+                if isinstance(raw, dict)
+                else model_id
+            )
+            is_local = cfg.provider_key == "ollama"
+            extras.append(
+                ModelSpec(
+                    id=spec_id,
+                    name=f"{label} (Local Ollama)" if is_local else label,
+                    provider_key=cfg.provider_key,
+                    model_id=model_id,
+                    description=(
+                        f"Local Ollama model running at {cfg.base_url or '127.0.0.1:11434'}."
+                        if is_local
+                        else f"User-configured {cfg.provider_key} model."
+                    ),
+                    supported_tasks=["explain", "summarize", "code", "architecture", "analysis", "writing", "research", "other"],
+                    strengths=["code", "analysis", "other"] if "coder" in model_id.lower() or "code" in model_id.lower() else ["explain", "other"],
+                    modalities=["text"],
+                    context_window=32_000,
+                    supports_tools=False,
+                    input_cost_per_1m_usd=0.0 if is_local else 1.0,
+                    output_cost_per_1m_usd=0.0 if is_local else 3.0,
+                    avg_latency_ms=1100,
+                    quality_tier=2,
+                    cost_tier=1,
+                    latency_tier=2,
+                    min_plan_tier="free",
+                    available=True,
+                    is_default=False,
+                )
+            )
+    return base_models + extras

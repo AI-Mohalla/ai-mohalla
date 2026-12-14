@@ -1,8 +1,16 @@
+from collections.abc import AsyncIterator
+
 from app.providers.base import CompletionRequest, CompletionResult, TokenUsage
 
 
 class MockAdapter:
     key = "mock"
+
+    async def stream(self, request: CompletionRequest) -> AsyncIterator[str]:
+        result = await self.complete(request)
+        words = result.text.split(" ")
+        for idx, word in enumerate(words):
+            yield word + (" " if idx < len(words) - 1 else "")
 
     async def complete(self, request: CompletionRequest) -> CompletionResult:
         sys_hint = (request.system_prompt or "").lower()

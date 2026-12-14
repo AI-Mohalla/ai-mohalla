@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     anthropic_model: str = ""
     gemini_api_key: str = Field(default="", repr=False)
     gemini_model: str = "gemini-2.5-flash"
+    ollama_base_url: str = Field(default="http://127.0.0.1:11434", repr=False)
+    credential_encryption_key: str = Field(default="", repr=False)
     mohalla_fast_model: str = "gpt-4o-mini"
     mohalla_strong_model: str = "gpt-4o"
     razorpay_key_id: str = Field(default="", repr=False)

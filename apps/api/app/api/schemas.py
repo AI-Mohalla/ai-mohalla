@@ -208,6 +208,7 @@ class ModelRegistryOut(BaseModel):
     min_plan_tier: str
     available: bool
     provider_configured: bool
+    credential_source: str = "mock"
 
 
 class ChatSessionCreate(BaseModel):

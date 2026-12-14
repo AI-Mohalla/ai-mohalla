@@ -1,11 +1,19 @@
 from collections.abc import Callable
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from app.config import settings
+from app.persistence.models import UserProviderConfigRow
 from app.providers.anthropic import AnthropicAdapter
 from app.providers.base import DeliveryState, ProviderAdapter, ProviderError, ProviderErrorCode
+from app.providers.crypto import decrypt_secret
 from app.providers.gemini import GeminiAdapter
 from app.providers.mock import MockAdapter
+from app.providers.ollama import OllamaAdapter
 from app.providers.openai_compatible import OpenAICompatibleAdapter
+
+SUPPORTED_PROVIDERS: tuple[str, ...] = ("openai_compatible", "anthropic", "gemini", "ollama")
 
 
 def _openai_adapter() -> ProviderAdapter:
@@ -38,16 +46,46 @@ def _gemini_adapter() -> ProviderAdapter:
     return GeminiAdapter()
 
 
+def _ollama_adapter() -> ProviderAdapter:
+    if not settings.ollama_base_url.strip():
+        raise ProviderError(
+            "Ollama base URL is not configured.",
+            code=ProviderErrorCode.CONFIGURATION,
+            delivery_state=DeliveryState.NOT_DISPATCHED,
+        )
+    return OllamaAdapter()
+
+
 _LIVE_ADAPTERS: dict[str, Callable[[], ProviderAdapter]] = {
     "openai_compatible": _openai_adapter,
     "anthropic": _anthropic_adapter,
     "gemini": _gemini_adapter,
+    "ollama": _ollama_adapter,
 }
 
 
 def register_provider(provider_key: str, factory_fn: Callable[[], ProviderAdapter]) -> None:
     """Register a live provider adapter factory without modifying routing logic."""
     _LIVE_ADAPTERS[provider_key] = factory_fn
+
+
+def build_byok_adapter(
+    provider_key: str, *, api_key: str = "", base_url: str | None = None
+) -> ProviderAdapter:
+    cleaned_url = base_url.strip() if base_url and base_url.strip() else None
+    if provider_key == "openai_compatible":
+        return OpenAICompatibleAdapter(api_key=api_key, base_url=cleaned_url)
+    if provider_key == "anthropic":
+        return AnthropicAdapter(api_key=api_key, base_url=cleaned_url)
+    if provider_key == "gemini":
+        return GeminiAdapter(api_key=api_key, base_url=cleaned_url)
+    if provider_key == "ollama":
+        return OllamaAdapter(base_url=cleaned_url or settings.ollama_base_url)
+    raise ProviderError(
+        f"Unsupported provider '{provider_key}'.",
+        code=ProviderErrorCode.CONFIGURATION,
+        delivery_state=DeliveryState.NOT_DISPATCHED,
+    )
 
 
 def get_adapter(provider_key: str) -> ProviderAdapter:
@@ -76,6 +114,56 @@ def get_adapter(provider_key: str) -> ProviderAdapter:
     return _LIVE_ADAPTERS[provider_key]()
 
 
+def has_active_user_provider(db: Session, user_id: str | None, provider_key: str) -> bool:
+    if not user_id:
+        return False
+    row = db.scalar(
+        select(UserProviderConfigRow).where(
+            UserProviderConfigRow.user_id == user_id,
+            UserProviderConfigRow.provider_key == provider_key,
+            UserProviderConfigRow.is_enabled.is_(True),
+        )
+    )
+    if row is None:
+        return False
+    if provider_key == "ollama":
+        return bool(row.base_url and row.base_url.strip())
+    return bool(decrypt_secret(row.api_key_encrypted).strip())
+
+
+def get_adapter_for_user(
+    db: Session, user_id: str | None, provider_key: str
+) -> tuple[ProviderAdapter, str]:
+    """Resolve user-supplied BYOK/local adapter first, falling back to server runtime policy."""
+    if user_id:
+        row = db.scalar(
+            select(UserProviderConfigRow).where(
+                UserProviderConfigRow.user_id == user_id,
+                UserProviderConfigRow.provider_key == provider_key,
+            )
+        )
+        if row is not None and row.is_enabled:
+            if provider_key == "ollama":
+                return (
+                    OllamaAdapter(base_url=row.base_url or settings.ollama_base_url),
+                    "local",
+                )
+            api_key = decrypt_secret(row.api_key_encrypted)
+            if api_key.strip():
+                return (
+                    build_byok_adapter(
+                        provider_key,
+                        api_key=api_key,
+                        base_url=row.base_url,
+                    ),
+                    "byok",
+                )
+
+    adapter = get_adapter(provider_key)
+    source = "mock" if isinstance(adapter, MockAdapter) else "server"
+    return adapter, source
+
+
 def is_configured(provider_key: str) -> bool:
     """Read-only eligibility check; no adapter instantiation or network access."""
     if provider_key != "mock" and provider_key not in _LIVE_ADAPTERS:
@@ -88,4 +176,67 @@ def is_configured(provider_key: str) -> bool:
         return bool(settings.anthropic_api_key.strip())
     if provider_key == "gemini":
         return bool(settings.gemini_api_key.strip())
+    if provider_key == "ollama":
+        return False
     return False
+
+
+def user_provider_sources(db: Session, user_id: str) -> dict[str, str]:
+    """Return map of provider_key -> 'byok' | 'local' | 'server' | 'mock' for a user."""
+    rows = db.scalars(
+        select(UserProviderConfigRow).where(
+            UserProviderConfigRow.user_id == user_id,
+            UserProviderConfigRow.is_enabled.is_(True),
+        )
+    ).all()
+    sources: dict[str, str] = {}
+    for row in rows:
+        if row.provider_key == "ollama" and row.base_url:
+            sources["ollama"] = "local"
+        elif row.provider_key != "ollama" and decrypt_secret(row.api_key_encrypted).strip():
+            sources[row.provider_key] = "byok"
+
+    for key in SUPPORTED_PROVIDERS:
+        if key in sources:
+            continue
+        if settings.provider_mode == "live":
+            if key == "openai_compatible" and settings.openai_api_key.strip():
+                sources[key] = "server"
+            elif key == "anthropic" and settings.anthropic_api_key.strip():
+                sources[key] = "server"
+            elif key == "gemini" and settings.gemini_api_key.strip():
+                sources[key] = "server"
+        elif key != "ollama":
+            sources[key] = "mock"
+    return sources
+
+
+def configured_providers_for_user(db: Session, user_id: str) -> set[str] | None:
+    """Return eligible providers for Chat Mode routing.
+
+    If the user connected any live BYOK/Ollama providers while global PROVIDER_MODE=mock,
+    prefer those connected live providers so Chat Mode executes genuine inference.
+    """
+    rows = db.scalars(
+        select(UserProviderConfigRow).where(
+            UserProviderConfigRow.user_id == user_id,
+            UserProviderConfigRow.is_enabled.is_(True),
+        )
+    ).all()
+    live_keys: set[str] = set()
+    for row in rows:
+        if row.provider_key == "ollama" and row.base_url:
+            live_keys.add("ollama")
+        elif row.provider_key != "ollama" and decrypt_secret(row.api_key_encrypted).strip():
+            live_keys.add(row.provider_key)
+
+    if settings.provider_mode == "live":
+        if settings.openai_api_key.strip():
+            live_keys.add("openai_compatible")
+        if settings.anthropic_api_key.strip():
+            live_keys.add("anthropic")
+        if settings.gemini_api_key.strip():
+            live_keys.add("gemini")
+        return live_keys
+
+    return live_keys if live_keys else None

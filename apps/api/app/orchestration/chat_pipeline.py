@@ -22,8 +22,14 @@ from app.orchestration.select import ModelRoutingDecision, route_models
 from app.orchestration.understand import understand_task
 from app.persistence.models import ChatMessageRow, ChatSessionRow
 from app.providers.base import CompletionRequest, CompletionResult, ProviderError
-from app.providers.factory import get_adapter, is_configured
-from app.registry.models_catalog import models_from_rows
+from app.providers.factory import (
+    configured_providers_for_user,
+    get_adapter,
+    get_adapter_for_user,
+    has_active_user_provider,
+    is_configured,
+)
+from app.registry.models_catalog import models_for_user, models_from_rows
 
 
 def _utcnow() -> datetime:
@@ -173,14 +179,10 @@ def estimate_chat_plan(
     _, balance, plan_row = ensure_user_billing(db, user_id)
     understanding = understand_task(content.strip())
     steps = build_execution_plan(understanding, content.strip())
-    all_models = models_from_rows(db)
+    all_models = models_for_user(db, user_id)
     allowed_models = [m for m in all_models if is_model_allowed_for_plan(plan_row, m)]
     models_by_id = {m.id: m for m in allowed_models}
-    configured = (
-        None
-        if settings.provider_mode == "mock"
-        else {k for k in ("openai_compatible", "anthropic", "gemini") if is_configured(k)}
-    )
+    configured = configured_providers_for_user(db, user_id)
 
     step_estimates = []
     min_total = 0
@@ -247,13 +249,14 @@ class ChatOrchestrator:
         self.user_id = user_id
 
     def _configured_providers(self) -> set[str] | None:
-        if settings.provider_mode == "mock":
-            return None
-        return {
-            key
-            for key in ("openai_compatible", "anthropic", "gemini")
-            if is_configured(key)
-        }
+        return configured_providers_for_user(self.db, self.user_id)
+
+    def _resolve_adapter(self, provider_key: str):
+        if has_active_user_provider(self.db, self.user_id, provider_key):
+            return get_adapter_for_user(self.db, self.user_id, provider_key)
+        adapter = get_adapter(provider_key)
+        source = "mock" if getattr(adapter, "key", "") == "mock" else "server"
+        return adapter, source
 
     async def _dispatch_with_fallback(
         self,
@@ -263,7 +266,7 @@ class ChatOrchestrator:
         prompt: str,
         system_prompt: str,
         history_messages: list[dict[str, str]] | None = None,
-    ) -> tuple[CompletionResult, ModelSpec, bool, str | None, str | None, int]:
+    ) -> tuple[CompletionResult, ModelSpec, bool, str | None, str | None, int, str]:
         ranked = list(decision.ranked_model_ids[:3])
         if not ranked:
             raise ProviderError("No eligible models are available for this step.")
@@ -277,7 +280,7 @@ class ChatOrchestrator:
             candidate = models_by_id[model_registry_id]
             started = perf_counter()
             try:
-                adapter = get_adapter(candidate.provider_key)
+                adapter, credential_source = self._resolve_adapter(candidate.provider_key)
                 req = CompletionRequest(
                     prompt=prompt,
                     model_id=candidate.model_id,
@@ -293,7 +296,7 @@ class ChatOrchestrator:
                 if index > 0:
                     fallback_used = True
                     fallback_from = primary_model.name
-                return result, candidate, fallback_used, fallback_from, primary_error, latency_ms
+                return result, candidate, fallback_used, fallback_from, primary_error, latency_ms, credential_source
             except TimeoutError:
                 err_msg = "Provider call timed out."
                 if index == 0:
@@ -331,7 +334,7 @@ class ChatOrchestrator:
         plan = build_execution_plan(understanding, cleaned)
 
         _, _, user_plan = ensure_user_billing(self.db, self.user_id)
-        all_models = models_from_rows(self.db)
+        all_models = models_for_user(self.db, self.user_id)
         models = [m for m in all_models if is_model_allowed_for_plan(user_plan, m)]
         models_by_id = {m.id: m for m in models}
         configured_providers = self._configured_providers()
@@ -438,6 +441,7 @@ class ChatOrchestrator:
                     fallback_from,
                     primary_error,
                     latency_ms,
+                    credential_source,
                 ) = await self._dispatch_with_fallback(
                     decision=decision,
                     models_by_id=models_by_id,
@@ -473,6 +477,7 @@ class ChatOrchestrator:
                         "selected_model_name": used_model.name,
                         "provider_key": used_model.provider_key,
                         "model_identifier": used_model.model_id,
+                        "credential_source": credential_source,
                         "selection_reason": decision.explanation,
                         "fallback_used": fallback_used,
                         "fallback_from": fallback_from,
@@ -573,7 +578,7 @@ class ChatOrchestrator:
             "strategy": strategy,
             "steps": step_traces,
             "validation": validation,
-            "is_mock": any_mock or settings.provider_mode == "mock",
+            "is_mock": any_mock if step_traces else (settings.provider_mode == "mock" and configured_providers is None),
             "total_duration_ms": total_duration_ms,
             "total_tokens_in": total_in,
             "total_tokens_out": total_out,
@@ -591,8 +596,8 @@ class ChatOrchestrator:
             error=error_message,
             routing_decision=routing_payload,
             execution_trace=trace_payload,
-            tokens_in=total_in if not any_mock else 0,
-            tokens_out=total_out if not any_mock else 0,
+            tokens_in=None if any_mock else total_in,
+            tokens_out=None if any_mock else total_out,
             credits_used=total_credits,
             latency_ms=total_duration_ms,
         )
@@ -602,3 +607,355 @@ class ChatOrchestrator:
         self.db.refresh(user_msg)
         self.db.refresh(assistant_msg)
         return user_msg, assistant_msg
+
+    async def stream_message(
+        self,
+        session_row: ChatSessionRow,
+        content: str,
+        preference: Preference,
+    ):
+        """Yield incremental SSE events while executing single- or multi-step Chat orchestration."""
+        cleaned = content.strip()
+        prior_rows = self.db.scalars(
+            select(ChatMessageRow)
+            .where(
+                ChatMessageRow.session_id == session_row.id,
+                ChatMessageRow.status == "succeeded",
+            )
+            .order_by(ChatMessageRow.created_at.asc())
+        ).all()
+        recent_context = [f"{m.role}: {m.content[:400]}" for m in prior_rows[-6:]]
+        understanding = understand_task(cleaned, context_messages=recent_context)
+        plan = build_execution_plan(understanding, cleaned)
+
+        _, _, user_plan = ensure_user_billing(self.db, self.user_id)
+        all_models = models_for_user(self.db, self.user_id)
+        models = [m for m in all_models if is_model_allowed_for_plan(user_plan, m)]
+        models_by_id = {m.id: m for m in models}
+        configured_providers = self._configured_providers()
+
+        reserved_estimate = 0
+        for step in plan:
+            step_u = TaskUnderstanding(
+                task_type=step.task_type,
+                complexity=understanding.complexity,
+                requires_multi_step=understanding.requires_multi_step,
+                secondary_tasks=understanding.secondary_tasks,
+                confidence=understanding.confidence,
+            )
+            preview = route_models(models, preference, step_u, configured_providers=configured_providers)
+            chosen = models_by_id.get(preview.selected_model_registry_id or "")
+            reserved_estimate += max(1, chosen.cost_tier) if chosen else 1
+
+        assistant_id = str(uuid4())
+        reservation = reserve_credits(
+            self.db,
+            self.user_id,
+            amount=reserved_estimate,
+            reference_type="chat_message",
+            reference_id=assistant_id,
+            idempotency_key=f"reserve:chat:{assistant_id}",
+            description=f"Reserve credits for Chat Mode ({len(plan)} step(s))",
+        )
+
+        user_msg = ChatMessageRow(
+            id=str(uuid4()),
+            session_id=session_row.id,
+            user_id=self.user_id,
+            role="user",
+            content=cleaned,
+            preference=preference.value,
+            status="succeeded",
+        )
+        self.db.add(user_msg)
+        if not prior_rows and session_row.title in {"New conversation", "Untitled chat", ""}:
+            session_row.title = _auto_title(cleaned)
+        session_row.updated_at = _utcnow()
+        self.db.commit()
+        self.db.refresh(user_msg)
+
+        yield ("user_saved", {"user_message_id": user_msg.id})
+
+        total_started = perf_counter()
+        step_traces: list[dict] = []
+        prior_outputs: list[tuple[str, str]] = []
+        total_in = 0
+        total_out = 0
+        total_credits = 0
+        any_mock = False
+        any_fallback = False
+        final_output = ""
+        error_message: str | None = None
+        selected_summary_models: list[str] = []
+        primary_decision: ModelRoutingDecision | None = None
+
+        try:
+            for step_index, step in enumerate(plan):
+                step_understanding = TaskUnderstanding(
+                    task_type=step.task_type,
+                    complexity=understanding.complexity,
+                    requires_multi_step=understanding.requires_multi_step,
+                    secondary_tasks=understanding.secondary_tasks,
+                    confidence=understanding.confidence,
+                    notes=understanding.notes,
+                )
+                decision = route_models(
+                    models,
+                    preference,
+                    step_understanding,
+                    configured_providers=configured_providers,
+                )
+                if primary_decision is None:
+                    primary_decision = decision
+
+                if prior_outputs:
+                    upstream_block = "\n\n".join(
+                        f"## Upstream Output — {title}\n{text}" for title, text in prior_outputs
+                    )
+                    step_prompt = (
+                        f"User goal:\n{cleaned}\n\n"
+                        f"Prior step outputs to build upon:\n{upstream_block}\n\n"
+                        f"Your current step ({step.title}): produce the next output using the context above."
+                    )
+                    history_msgs = None
+                else:
+                    step_prompt = cleaned
+                    history_msgs = (
+                        [
+                            {"role": m.role, "content": m.content}
+                            for m in prior_rows[-6:]
+                            if m.role in {"user", "assistant"} and m.content.strip()
+                        ]
+                        + [{"role": "user", "content": cleaned}]
+                        if prior_rows and len(plan) == 1
+                        else None
+                    )
+
+                ranked = list(decision.ranked_model_ids[:3])
+                if not ranked:
+                    raise ProviderError("No eligible models are available for this step.")
+                chosen_model = models_by_id[ranked[0]]
+                is_final_step = step_index == len(plan) - 1
+                yield (
+                    "step_start",
+                    {
+                        "step_index": step_index + 1,
+                        "total_steps": len(plan),
+                        "title": step.title,
+                        "model_name": chosen_model.name,
+                        "provider_key": chosen_model.provider_key,
+                    },
+                )
+
+                adapter, credential_source = self._resolve_adapter(chosen_model.provider_key)
+                if is_final_step and hasattr(adapter, "stream"):
+                    started = perf_counter()
+                    chunks: list[str] = []
+                    stream_err: ProviderError | None = None
+                    try:
+                        req = CompletionRequest(
+                            prompt=step_prompt,
+                            model_id=chosen_model.model_id,
+                            capability_name=chosen_model.name,
+                            system_prompt=step.instructions,
+                            temperature=0.3,
+                            max_output_tokens=2048,
+                            messages=history_msgs,
+                        )
+                        async for piece in adapter.stream(req):
+                            chunks.append(piece)
+                            yield ("delta", {"text": piece})
+                        full_text = "".join(chunks).strip()
+                        if not full_text:
+                            raise ProviderError("Model stream ended with empty text.")
+                        result = CompletionResult(
+                            text=full_text,
+                            reported_model_id=chosen_model.model_id,
+                            is_mock=(credential_source == "mock"),
+                        )
+                        used_model = chosen_model
+                        fallback_used = False
+                        fallback_from = None
+                        primary_error = None
+                        latency_ms = int((perf_counter() - started) * 1000)
+                    except (ProviderError, TimeoutError) as exc:
+                        stream_err = exc if isinstance(exc, ProviderError) else ProviderError("Provider stream timed out.")
+                    if stream_err is not None:
+                        if chunks:
+                            raise stream_err
+                        (
+                            result,
+                            used_model,
+                            fallback_used,
+                            fallback_from,
+                            primary_error,
+                            latency_ms,
+                            credential_source,
+                        ) = await self._dispatch_with_fallback(
+                            decision=decision,
+                            models_by_id=models_by_id,
+                            prompt=step_prompt,
+                            system_prompt=step.instructions,
+                            history_messages=history_msgs,
+                        )
+                        yield ("delta", {"text": result.text})
+                else:
+                    (
+                        result,
+                        used_model,
+                        fallback_used,
+                        fallback_from,
+                        primary_error,
+                        latency_ms,
+                        credential_source,
+                    ) = await self._dispatch_with_fallback(
+                        decision=decision,
+                        models_by_id=models_by_id,
+                        prompt=step_prompt,
+                        system_prompt=step.instructions,
+                        history_messages=history_msgs,
+                    )
+                    if is_final_step:
+                        yield ("delta", {"text": result.text})
+
+                in_tok = result.usage.input_tokens
+                out_tok = result.usage.output_tokens
+                provider_usd, step_credits = calculate_model_cost(
+                    used_model, in_tok, out_tok, is_mock=result.is_mock
+                )
+                if in_tok is not None:
+                    total_in += in_tok
+                if out_tok is not None:
+                    total_out += out_tok
+                total_credits += step_credits
+                any_mock = any_mock or result.is_mock
+                any_fallback = any_fallback or fallback_used
+                selected_summary_models.append(used_model.name)
+                prior_outputs.append((step.title, result.text))
+                final_output = result.text
+
+                step_traces.append(
+                    {
+                        "step_id": step.step_id,
+                        "step_index": step_index + 1,
+                        "title": step.title,
+                        "task_type": step.task_type.value,
+                        "selected_model_id": used_model.id,
+                        "selected_model_name": used_model.name,
+                        "provider_key": used_model.provider_key,
+                        "model_identifier": used_model.model_id,
+                        "credential_source": credential_source,
+                        "selection_reason": decision.explanation,
+                        "fallback_used": fallback_used,
+                        "fallback_from": fallback_from,
+                        "primary_error": primary_error,
+                        "duration_ms": latency_ms,
+                        "input_tokens": in_tok,
+                        "output_tokens": out_tok,
+                        "estimated_provider_cost_usd": provider_usd,
+                        "estimated_credits": step_credits,
+                        "is_mock": result.is_mock,
+                        "output_preview": result.text[:600],
+                    }
+                )
+                record_usage(
+                    self.db,
+                    user_id=self.user_id,
+                    source_type="chat",
+                    source_id=assistant_id,
+                    provider_key=used_model.provider_key if not result.is_mock else "mock",
+                    model_id=used_model.model_id,
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    estimated_provider_cost_usd=provider_usd,
+                    estimated_credits=step_credits,
+                    credits_charged=step_credits,
+                    is_finalized=True,
+                )
+        except (ProviderError, ValueError) as exc:
+            error_message = str(exc)
+
+        if error_message:
+            if total_credits > 0:
+                total_credits = settle_reservation(
+                    self.db,
+                    self.user_id,
+                    reservation=reservation,
+                    actual_credits=total_credits,
+                    reference_type="chat_message",
+                    reference_id=assistant_id,
+                    idempotency_key=f"settle:chat:{assistant_id}",
+                    description="Partial settlement for completed chat steps prior to failure",
+                )
+            else:
+                release_reservation(
+                    self.db,
+                    self.user_id,
+                    reservation=reservation,
+                    reference_type="chat_message",
+                    reference_id=assistant_id,
+                    idempotency_key=f"refund:chat:{assistant_id}",
+                    description="Full refund for failed Chat Mode execution",
+                )
+        else:
+            total_credits = settle_reservation(
+                self.db,
+                self.user_id,
+                reservation=reservation,
+                actual_credits=total_credits,
+                reference_type="chat_message",
+                reference_id=assistant_id,
+                idempotency_key=f"settle:chat:{assistant_id}",
+                description=f"Settle Chat Mode credits ({len(step_traces)} step(s))",
+            )
+
+        total_duration_ms = int((perf_counter() - total_started) * 1000)
+        status = "failed" if error_message else "succeeded"
+        validation = validate_response(final_output, expected_steps=len(step_traces)) if not error_message else {
+            "passed": False,
+            "checks": [{"name": "execution_succeeded", "passed": False}],
+        }
+        strategy = "multi_step" if len(plan) > 1 else "single_step"
+        assistant_msg = ChatMessageRow(
+            id=assistant_id,
+            session_id=session_row.id,
+            user_id=self.user_id,
+            role="assistant",
+            content=final_output,
+            preference=preference.value,
+            status=status,
+            error=error_message,
+            routing_decision={
+                "task_type": understanding.task_type.value,
+                "complexity": understanding.complexity.value,
+                "confidence": understanding.confidence,
+                "secondary_tasks": [t.value for t in understanding.secondary_tasks],
+                "strategy": strategy,
+                "preference": preference.value,
+                "selected_models": selected_summary_models,
+                "primary_model": selected_summary_models[0] if selected_summary_models else None,
+                "selection_reason": primary_decision.explanation if primary_decision else "No eligible models.",
+                "fallback_used": any_fallback,
+                "notes": understanding.notes,
+            },
+            execution_trace={
+                "strategy": strategy,
+                "steps": step_traces,
+                "validation": validation,
+                "is_mock": any_mock if step_traces else (settings.provider_mode == "mock" and configured_providers is None),
+                "total_duration_ms": total_duration_ms,
+                "total_tokens_in": total_in,
+                "total_tokens_out": total_out,
+                "estimated_credits": total_credits,
+            },
+            tokens_in=None if any_mock else total_in,
+            tokens_out=None if any_mock else total_out,
+            credits_used=total_credits,
+            latency_ms=total_duration_ms,
+        )
+        self.db.add(assistant_msg)
+        session_row.updated_at = _utcnow()
+        self.db.commit()
+        self.db.refresh(session_row)
+        self.db.refresh(assistant_msg)
+        yield ("done", {"session": session_row, "user_message": user_msg, "assistant_message": assistant_msg})

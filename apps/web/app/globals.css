@@ -572,6 +572,12 @@ p {
   border-color: #bfd9fa;
 }
 
+.ui-provider-logo.is-ollama {
+  background: #f2f5ee;
+  color: #2c4a32;
+  border-color: #c8d6bf;
+}
+
 .ui-provider-logo.is-neutral {
   background: var(--surface-soft);
   color: var(--olive);
@@ -594,6 +600,12 @@ p {
   background: #12233b;
   color: #7dd3fc;
   border-color: #213e66;
+}
+
+:root[data-theme='dark'] .ui-provider-logo.is-ollama {
+  background: #17271c;
+  color: #9ed3a6;
+  border-color: #294632;
 }
 
 /* Model Selection Tiles (Signature Pattern) */
@@ -3964,6 +3976,91 @@ legend {
   font-size: 13.5px;
 }
 
+.settings-vault-section {
+  margin-top: 18px;
+}
+
+.settings-vault-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.settings-provider-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.settings-provider-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-provider-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-provider-title h3 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.settings-provider-hint {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.settings-vault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.settings-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.settings-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.settings-chip.is-selected {
+  border-color: var(--olive);
+  background: var(--sage-wash);
+  color: var(--olive-deep);
+  font-weight: 600;
+}
+
+.settings-ollama-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
 /* Legacy Single Task Thread Support */
 .task-thread {
   max-width: 780px;
@@ -4094,6 +4191,7 @@ legend {
   .chat-starters,
   .billing-grid,
   .settings-grid,
+  .settings-vault-grid,
   .hist-filter-inputs,
   .how-section,
   .developer,

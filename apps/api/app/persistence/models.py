@@ -439,3 +439,24 @@ class WorkflowTemplateRow(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class UserProviderConfigRow(Base):
+    """Per-user BYOK API credentials and local Ollama configuration (never expose raw keys)."""
+
+    __tablename__ = "user_provider_configs"
+    __table_args__ = (UniqueConstraint("user_id", "provider_key", name="uq_user_provider_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    provider_key: Mapped[str] = mapped_column(String(64))
+    api_key_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    key_hint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    base_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    custom_models: Mapped[list] = mapped_column(JSON, default=list)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    validation_status: Mapped[str] = mapped_column(String(32), default="unverified")
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

@@ -90,6 +90,7 @@ from app.api.chat import chat_router
 from app.api.workflows import workflows_router
 from app.api.billing import billing_router
 from app.api.history import history_router
+from app.api.providers import providers_router
 
 api_router.include_router(labs_router)
 api_router.include_router(foundation_router)
@@ -97,3 +98,4 @@ api_router.include_router(chat_router)
 api_router.include_router(workflows_router)
 api_router.include_router(billing_router)
 api_router.include_router(history_router)
+api_router.include_router(providers_router)

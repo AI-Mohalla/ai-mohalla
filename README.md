@@ -134,3 +134,12 @@ uv run python -m app.registry.seed --add-anthropic
 This adds `anthropic-general` without overwriting existing catalog entries. Model tiers are configured priors, not benchmark results. Live mode requires credentials for the selected provider; production startup validates all available entries. The Anthropic adapter uses Messages API `2023-06-01`, bounded `max_tokens`, and no retries. OpenAI-compatible models must support Chat Completions with `temperature` and `max_tokens`. The catalog is deliberately operator-curated; unsupported models are not automatically discovered.
 
 The adapter is covered by mocked contract tests. Live provider smoke tests, Postgres concurrency verification, and independent-user acceptance remain release gates; no paid calls are performed by default tests. This is a controlled prototype, not shared paid production hosting.
+
+## BYOK Credentials, Local Ollama & Live Streaming (Phase 9)
+
+Users can connect their own OpenAI, Anthropic, or Gemini API keys — or enable local open-weight models via Ollama — directly in **Settings (`/app/settings`)** without changing server defaults (`PROVIDER_MODE=mock`, `PAYMENT_MODE=sandbox`):
+
+- **Encrypted BYOK Vault (`/v1/providers/configs`)**: Keys are encrypted at rest via `CREDENTIAL_ENCRYPTION_KEY` (authenticated HMAC-SHA256 stream cipher in `app/providers/crypto.py`), stored per user in `user_provider_configs` (Migration `0010`), and masked (`key_hint`) on all API responses.
+- **Live Inference Validation**: `POST /v1/providers/configs/{provider_key}/validate` runs a real inference probe (`gpt-4o-mini`, `claude-3-5-haiku-20241022`, `gemini-2.5-flash`, or selected Ollama model) and surfaces `validated` / `failed` status.
+- **Local Ollama Discovery**: Configure `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`), click **Discover Models** (`GET /v1/providers/ollama/models`), and enable local models cleanly across Chat Mode routing and Developer Mode nodes.
+- **Streaming Chat SSE**: Chat Mode streams real-time token deltas and step status via `POST /v1/chat/sessions/{session_id}/messages/stream`.

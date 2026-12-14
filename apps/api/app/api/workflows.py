@@ -28,7 +28,7 @@ from app.persistence.models import (
     WorkflowTemplateRow,
     WorkflowVersionRow,
 )
-from app.registry.models_catalog import models_from_rows
+from app.registry.models_catalog import models_for_user, models_from_rows
 from app.workflows.engine import create_workflow_execution, run_workflow_execution
 from app.workflows.schemas import WorkflowGraph, WorkflowValidationResult
 from app.workflows.templates import _derive_metadata_from_graph, persist_graph_version, seed_workflow_templates
@@ -83,7 +83,7 @@ class WorkflowRerunIn(BaseModel):
 
 
 def _template_detail(db: Session, tpl: WorkflowTemplateRow) -> dict[str, Any]:
-    models_by_id = {m.id: m for m in models_from_rows(db)}
+    models_by_id = {m.id: m for m in models_for_user(db, tpl.owner_user_id)}
     graph = WorkflowGraph.model_validate(tpl.graph_json)
     validation = validate_workflow_graph(graph, models_by_id)
     return {
@@ -133,7 +133,7 @@ def _workflow_detail(db: Session, row: WorkflowRow) -> dict[str, Any]:
         .where(WorkflowVersionRow.workflow_id == row.id)
         .order_by(WorkflowVersionRow.version_number.desc())
     ).all()
-    models_by_id = {m.id: m for m in models_from_rows(db)}
+    models_by_id = {m.id: m for m in models_for_user(db, row.user_id)}
     graph = WorkflowGraph.model_validate(version.graph_json) if version else WorkflowGraph()
     validation = validate_workflow_graph(graph, models_by_id) if graph.nodes else WorkflowValidationResult(valid=False)
     return {
@@ -380,9 +380,9 @@ def save_workflow_as_template(
 def validate_draft(
     graph: WorkflowGraph,
     db: Session = Depends(get_session),
-    _: UserRow = Depends(current_user),
+    user: UserRow = Depends(current_user),
 ) -> WorkflowValidationResult:
-    models_by_id = {m.id: m for m in models_from_rows(db)}
+    models_by_id = {m.id: m for m in models_for_user(db, user.id)}
     return validate_workflow_graph(graph, models_by_id)
 
 
@@ -406,7 +406,7 @@ def create_workflow(
     user: UserRow = Depends(current_user),
 ) -> dict[str, Any]:
     _enforce_plan_limits(db, user.id, body.graph)
-    models_by_id = {m.id: m for m in models_from_rows(db)}
+    models_by_id = {m.id: m for m in models_for_user(db, user.id)}
     validation = validate_workflow_graph(body.graph, models_by_id)
     if not validation.valid:
         raise HTTPException(
@@ -452,7 +452,7 @@ def update_workflow(
 ) -> dict[str, Any]:
     row = owned(db, WorkflowRow, workflow_id, user.id)
     _enforce_plan_limits(db, user.id, body.graph)
-    models_by_id = {m.id: m for m in models_from_rows(db)}
+    models_by_id = {m.id: m for m in models_for_user(db, user.id)}
     validation = validate_workflow_graph(body.graph, models_by_id)
     if not validation.valid:
         raise HTTPException(

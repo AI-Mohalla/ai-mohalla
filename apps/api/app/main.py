@@ -66,7 +66,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.middleware("http")
 async def private_response_cache(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/v1/runs", "/v1/labs", "/v1/usage", "/v1/runtime", "/v1/chat", "/v1/models", "/v1/workflows", "/v1/workflow-executions", "/v1/billing", "/v1/history")):
+    if request.url.path.startswith(("/v1/runs", "/v1/labs", "/v1/usage", "/v1/runtime", "/v1/chat", "/v1/models", "/v1/workflows", "/v1/workflow-executions", "/v1/billing", "/v1/history", "/v1/providers")):
         response.headers["Cache-Control"] = "no-store"
     return response
 

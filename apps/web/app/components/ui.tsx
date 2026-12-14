@@ -15,12 +15,25 @@ export function providerLabel(providerKey: string): string {
     if (key.includes("openai")) return "OpenAI";
     if (key.includes("anthropic")) return "Anthropic";
     if (key.includes("gemini") || key.includes("google")) return "Gemini";
+    if (key.includes("ollama")) return "Local Ollama";
     if (key === "mock") return "Sandbox Mock";
     return providerKey;
 }
 
 export function ProviderLogo({ provider, className = "" }: { provider: string; className?: string }) {
     const key = provider.toLowerCase();
+    if (key.includes("ollama")) {
+        return (
+            <span className={`ui-provider-logo is-ollama ${className}`} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="4" />
+                    <circle cx="9.5" cy="10.5" r="1.2" fill="currentColor" stroke="none" />
+                    <circle cx="14.5" cy="10.5" r="1.2" fill="currentColor" stroke="none" />
+                    <path d="M9 15c1 1 5 1 6 0" />
+                </svg>
+            </span>
+        );
+    }
     if (key.includes("anthropic")) {
         return (
             <span className={`ui-provider-logo is-anthropic ${className}`} aria-hidden="true">
@@ -159,6 +172,8 @@ export type TileModelItem = {
     latency_tier?: number;
     min_plan_tier?: string;
     avg_latency_ms?: number | null;
+    provider_configured?: boolean;
+    credential_source?: string;
 };
 
 export function ModelTileSelector({
@@ -193,6 +208,10 @@ export function ModelTileSelector({
                 if (m.min_plan_tier && m.min_plan_tier !== "free") {
                     badges.push(`${m.min_plan_tier.toUpperCase()}`);
                 }
+                if (m.credential_source === "byok") badges.push("BYOK");
+                else if (m.credential_source === "local") badges.push("Local");
+                else if (m.credential_source === "server") badges.push("Live");
+                else if (m.credential_source === "mock") badges.push("Mock");
                 return (
                     <SelectionTile
                         key={m.id}
