@@ -80,6 +80,8 @@ class OpenAICompatibleAdapter:
             "temperature": request.temperature if request.temperature is not None else 0.3,
             "max_tokens": request.max_output_tokens,
         }
+        if request.json_mode:
+            payload["response_format"] = {"type": "json_object"}
         if stream:
             payload["stream"] = True
         return payload

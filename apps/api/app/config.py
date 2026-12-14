@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: str = Field(default="", repr=False)
     workflow_max_iterations: int = Field(default=5, ge=1, le=20)
     workflow_max_execution_seconds: float = Field(default=300.0, gt=0, le=900)
+    provider_rpm: int = Field(default=60, gt=0)
+    provider_rpd: int = Field(default=1000, gt=0)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     def validate_runtime(self) -> None:

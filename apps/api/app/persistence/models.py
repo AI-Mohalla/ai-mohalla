@@ -460,3 +460,13 @@ class UserProviderConfigRow(Base):
     last_validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ProviderQuotaRow(Base):
+    """Fixed-window RPM/RPD call admission counters shared across executions."""
+
+    __tablename__ = "provider_quotas"
+
+    provider_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window: Mapped[str] = mapped_column(String(32), primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, default=0)
