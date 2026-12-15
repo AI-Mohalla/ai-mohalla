@@ -73,7 +73,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <div className="auth-shell">
       <main className="auth-page">
         <Link className="auth-home" href="/">
-          <Icon name="home" />← Back to AI Mohalla
+          <Icon name="home" />Back to AI Mohalla
         </Link>
         <section className="auth-card" aria-labelledby="auth-title">
           <span className="eyebrow">
