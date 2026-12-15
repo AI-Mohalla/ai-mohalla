@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api, Heading, Notice } from "../../../client";
 import { Icon } from "../../../../components/ui-icon";
+import { ResponseMarkdown } from "../../../../components/response-markdown";
 import { Badge, ProviderLogo, SkeletonLines, StatusIndicator } from "../../../../components/ui";
 
 type ChatExecutionDetail = {
@@ -112,7 +113,7 @@ export default function ChatExecutionDetailPage() {
             <section className="ws-card">
                 <span className="eyebrow">FINAL RESPONSE</span>
                 {tr?.is_mock && <p className="demo-notice">Demo mode · simulated orchestration in mock provider mode</p>}
-                <pre className="ws-output">{detail.response}</pre>
+                {detail.response && <ResponseMarkdown content={detail.response} />}
             </section>
 
             {tr && tr.steps.length > 0 && (

@@ -3,7 +3,9 @@ title: "Understand results and history"
 description: "Inspect Chat responses, workflow executions, single runs, and comparisons."
 ---
 
-In Chat Mode, expand an assistant response's trace to see the routing strategy, selected models, steps, and any recorded fallback. Multi-step requests can pass the output of one step into the next. Review the saved response alongside the trace, especially after a partial result or a stream interruption.
+Chat and its saved History records display headings, lists, tables, and code blocks when the reply includes Markdown. In Chat Mode, select **Copy** to copy the original Markdown.
+
+Expand **Routing details** below a response to see the strategy, selected models, steps, and any recorded fallback. Multi-step requests can pass the output of one step into the next. Review the saved response alongside the trace, especially after a partial result or a stream interruption.
 
 ## Reopen work in History
 

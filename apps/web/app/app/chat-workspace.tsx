@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, Notice } from "./client";
+import { ResponseMarkdown } from "../components/response-markdown";
 import { Icon, type IconName } from "../components/ui-icon";
 import {
     Badge,
@@ -172,93 +173,88 @@ function TraceInspector({ msg }: { msg: ChatMessage }) {
         : "—";
 
     return (
-        <div className="chat-trace-wrap">
-            <div className="chat-trace-chips">
-                <span className="chat-chip">
-                    Task: <strong>{rd.task_type}</strong>
-                </span>
-                <span className="chat-chip">
-                    Complexity: <strong>{rd.complexity}</strong>
-                </span>
-                <span className="chat-chip">
-                    Plan: <strong>{rd.strategy === "multi_step" ? `${tr.steps.length}-step` : "Single-step"}</strong>
-                </span>
-                <span className="chat-chip">
-                    Model{rd.selected_models.length > 1 ? "s" : ""}: <strong>{modelSummary}</strong>
-                </span>
-                <span className="chat-chip">
-                    {tr.total_duration_ms.toLocaleString()} ms
-                </span>
-                <span className="chat-chip">
-                    {msg.credits_used} cr{tr.is_mock ? " · mock" : ""}
-                </span>
-                {rd.fallback_used && (
-                    <span className="chat-chip chat-chip-warn">Fallback activated</span>
-                )}
-            </div>
+        <details className="chat-trace-details">
+            <summary><Icon name="chevron" />Routing details</summary>
+            <div className="chat-trace-body">
+                <div className="chat-trace-chips">
+                    <span className="chat-chip">
+                        Task: <strong>{rd.task_type}</strong>
+                    </span>
+                    <span className="chat-chip">
+                        Complexity: <strong>{rd.complexity}</strong>
+                    </span>
+                    <span className="chat-chip">
+                        Plan: <strong>{rd.strategy === "multi_step" ? `${tr.steps.length}-step` : "Single-step"}</strong>
+                    </span>
+                    <span className="chat-chip">
+                        Model{rd.selected_models.length > 1 ? "s" : ""}: <strong>{modelSummary}</strong>
+                    </span>
+                    {rd.fallback_used && (
+                        <span className="chat-chip chat-chip-warn">Fallback activated</span>
+                    )}
+                </div>
+                <p className="chat-trace-reason">{rd.selection_reason}</p>
+                <dl className="ws-metadata">
+                    <div>
+                        <dt>Priority applied</dt>
+                        <dd>{rd.preference}</dd>
+                    </div>
+                    <div>
+                        <dt>Result validation</dt>
+                        <dd>{tr.validation?.passed ? "Passed" : "Needs attention"}</dd>
+                    </div>
+                    <div>
+                        <dt>Tokens (In / Out)</dt>
+                        <dd className="tabular">
+                            {tr.total_tokens_in.toLocaleString()} / {tr.total_tokens_out.toLocaleString()}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Total execution duration</dt>
+                        <dd className="tabular">{tr.total_duration_ms.toLocaleString()} ms</dd>
+                    </div>
+                    <div>
+                        <dt>Credits used</dt>
+                        <dd className="tabular">{msg.credits_used}{tr.is_mock ? " · mock" : ""}</dd>
+                    </div>
+                </dl>
 
-            <details className="chat-trace-details">
-                <summary>Inspect routing decision &amp; step trace ({tr.steps.length})</summary>
-                <div className="chat-trace-body">
-                    <p className="chat-trace-reason">{rd.selection_reason}</p>
-                    <dl className="ws-metadata">
-                        <div>
-                            <dt>Priority applied</dt>
-                            <dd>{rd.preference}</dd>
-                        </div>
-                        <div>
-                            <dt>Result validation</dt>
-                            <dd>{tr.validation?.passed ? "Passed" : "Needs attention"}</dd>
-                        </div>
-                        <div>
-                            <dt>Tokens (In / Out)</dt>
-                            <dd className="tabular">
-                                {tr.total_tokens_in.toLocaleString()} / {tr.total_tokens_out.toLocaleString()}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Total execution duration</dt>
-                            <dd className="tabular">{tr.total_duration_ms.toLocaleString()} ms</dd>
-                        </div>
-                    </dl>
-
-                    <div className="chat-step-list">
-                        {tr.steps.map(step => (
-                            <article className="chat-step-card" key={step.step_id}>
-                                <div className="ws-between">
-                                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                        <ProviderLogo provider={step.provider_key} />
-                                        <div>
-                                            <strong>Step {step.step_index}: {step.title}</strong>
-                                            <div className="chat-step-model">
-                                                {step.selected_model_name} (<code>{step.provider_key}/{step.model_identifier}</code>)
-                                                {step.credential_source ? ` · ${step.credential_source.toUpperCase()}` : ""}
-                                                {" · "}
-                                                <span className="tabular">{step.duration_ms} ms</span>
-                                                {step.fallback_used && step.fallback_from
-                                                    ? ` · Fallback from ${step.fallback_from}`
-                                                    : ""}
-                                            </div>
+                <div className="chat-step-list">
+                    {tr.steps.map(step => (
+                        <article className="chat-step-card" key={step.step_id}>
+                            <div className="ws-between">
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                    <ProviderLogo provider={step.provider_key} />
+                                    <div>
+                                        <strong>Step {step.step_index}: {step.title}</strong>
+                                        <div className="chat-step-model">
+                                            {step.selected_model_name} (<code>{step.provider_key}/{step.model_identifier}</code>)
+                                            {step.credential_source ? ` · ${step.credential_source.toUpperCase()}` : ""}
+                                            {" · "}
+                                            <span className="tabular">{step.duration_ms} ms</span>
+                                            {step.fallback_used && step.fallback_from
+                                                ? ` · Fallback from ${step.fallback_from}`
+                                                : ""}
                                         </div>
                                     </div>
-                                    <Badge tone="brand">{step.task_type}</Badge>
                                 </div>
-                                <p className="ws-help">{step.selection_reason}</p>
-                                {step.primary_error && (
-                                    <p className="chat-step-warn">Primary attempt failed: {step.primary_error}</p>
-                                )}
-                                {tr.steps.length > 1 && step.output_preview && (
-                                    <details className="chat-step-output">
-                                        <summary>View intermediate output</summary>
-                                        <pre className="ws-output">{step.output_preview}</pre>
-                                    </details>
-                                )}
-                            </article>
-                        ))}
-                    </div>
+                                <Badge tone="brand">{step.task_type}</Badge>
+                            </div>
+                            <p className="ws-help">{step.selection_reason}</p>
+                            {step.primary_error && (
+                                <p className="chat-step-warn">Primary attempt failed: {step.primary_error}</p>
+                            )}
+                            {tr.steps.length > 1 && step.output_preview && (
+                                <details className="chat-step-output">
+                                    <summary>View intermediate output</summary>
+                                    <pre className="ws-output">{step.output_preview}</pre>
+                                </details>
+                            )}
+                        </article>
+                    ))}
                 </div>
-            </details>
-        </div>
+            </div>
+        </details>
     );
 }
 
@@ -668,22 +664,21 @@ export function ChatWorkspace() {
                                     </div>
                                 ) : (
                                     <article className="chat-msg chat-msg-assistant" key={msg.id}>
-                                        <div className="ws-between">
+                                        <header className="thread-response-bar">
                                             <div className="thread-response-heading">
                                                 <span className="welcome-symbol"><Icon name="spark" /></span>
                                                 <h2>AI Mohalla</h2>
-                                                <StatusIndicator value={msg.status} />
+                                                {msg.status !== "succeeded" && <StatusIndicator value={msg.status} />}
                                             </div>
                                             {msg.content && <CopyButton text={msg.content} />}
-                                        </div>
+                                        </header>
                                         {msg.execution_trace?.is_mock && (
                                             <p className="demo-notice">
-                                                Sandbox mock response · no external provider credentials consumed ·{" "}
-                                                <Link href="/app/settings">Connect API keys or Ollama →</Link>
+                                                Demo response · <Link href="/app/settings">Connect a provider</Link>
                                             </p>
                                         )}
                                         <Notice error={msg.error || ""} />
-                                        {msg.content && <pre className="ws-output">{msg.content}</pre>}
+                                        {msg.content && <ResponseMarkdown content={msg.content} />}
                                         <TraceInspector msg={msg} />
                                     </article>
                                 )
@@ -700,7 +695,7 @@ export function ChatWorkspace() {
                                             <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
                                             <span>{streamStage || "Classifying task, planning steps, and executing routed models…"}</span>
                                         </div>
-                                        {streamText && <pre className="ws-output">{streamText}</pre>}
+                                        {streamText && <ResponseMarkdown content={streamText} />}
                                     </div>
                                 </>
                             )}
