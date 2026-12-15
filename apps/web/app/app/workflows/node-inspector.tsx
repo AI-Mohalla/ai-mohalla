@@ -144,7 +144,10 @@ export function NodeInspector({
                                         onChange={e => updateConfig("default_prompt", e.target.value)}
                                         placeholder="Describe the default task for this workflow…"
                                     />
-                                    <p className="ws-help">Downstream nodes can reference <code>{"{{input.prompt}}"}</code>.</p>
+                                    <p className="ws-help">
+                                        Runs use this prompt when the run prompt override is empty.
+                                        Downstream nodes can reference <code>{"{{input.prompt}}"}</code>.
+                                    </p>
                                 </>
                             )}
 

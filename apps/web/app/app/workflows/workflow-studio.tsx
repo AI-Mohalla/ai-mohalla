@@ -190,7 +190,7 @@ function StudioInner() {
     const [inspectorTab, setInspectorTab] = useState<"config" | "inspect" | "logs">("config");
     const [mobilePane, setMobilePane] = useState<"canvas" | "nodes" | "inspector">("canvas");
 
-    const [runPrompt, setRunPrompt] = useState("");
+    const [runPromptOverride, setRunPromptOverride] = useState("");
     const [execution, setExecution] = useState<WorkflowExecutionDetail | null>(null);
     const [pastExecutions, setPastExecutions] = useState<{ id: string; status: string; created_at: string }[]>([]);
     const [estCredits, setEstCredits] = useState<number>(2);
@@ -226,8 +226,7 @@ function StudioInner() {
             setEstCredits(detail.validation.estimated_credits);
             setValidationIssues(detail.validation.issues.map(i => i.message));
             setSelectedNodeId(flow.nodes[0]?.id || null);
-            const inpNode = detail.graph.nodes.find(n => n.node_type === "input");
-            setRunPrompt(String(inpNode?.config?.default_prompt || ""));
+            setRunPromptOverride("");
             const execs = await api<{ id: string; status: string; created_at: string }[]>(`/workflows/${id}/executions`);
             setPastExecutions(execs);
             setExecution(null);
@@ -557,6 +556,7 @@ function StudioInner() {
 
     async function runWorkflow() {
         setError("");
+        const promptOverride = runPromptOverride.trim();
         const savedId = await saveWorkflow();
         if (!savedId) return;
         setBusy(true);
@@ -564,7 +564,7 @@ function StudioInner() {
             const started = await api<WorkflowExecutionDetail>(`/workflows/${savedId}/execute`, {
                 method: "POST",
                 body: JSON.stringify({
-                    input_payload: { prompt: runPrompt.trim() },
+                    input_payload: promptOverride ? { prompt: promptOverride } : {},
                     run_async: true,
                 }),
             });
@@ -613,6 +613,7 @@ function StudioInner() {
         setVersionNumber(1);
         setNodes(blank.nodes);
         setEdges(blank.edges);
+        setRunPromptOverride("");
         setExecution(null);
         setPastExecutions([]);
         setValidationIssues([]);
@@ -704,12 +705,12 @@ function StudioInner() {
             </header>
 
             <div className="wf-run-bar">
-                <label className="sr-only" htmlFor="wf-run-prompt">Workflow task input</label>
+                <label className="sr-only" htmlFor="wf-run-prompt">Run prompt override (optional)</label>
                 <input
                     id="wf-run-prompt"
-                    value={runPrompt}
-                    onChange={e => setRunPrompt(e.target.value)}
-                    placeholder="Optional task prompt passed to Input node (uses node default if blank)…"
+                    value={runPromptOverride}
+                    onChange={e => setRunPromptOverride(e.target.value)}
+                    placeholder="Run prompt override (optional)"
                 />
                 {pastExecutions.length > 0 && (
                     <select
