@@ -11,11 +11,23 @@ from app.providers.anthropic import AnthropicAdapter
 from app.providers.base import DeliveryState, ProviderAdapter, ProviderError, ProviderErrorCode
 from app.providers.crypto import decrypt_secret
 from app.providers.gemini import GeminiAdapter
+from app.providers.groq import GroqAdapter
 from app.providers.mock import MockAdapter
 from app.providers.ollama import OllamaAdapter
 from app.providers.openai_compatible import OpenAICompatibleAdapter
 
-SUPPORTED_PROVIDERS: tuple[str, ...] = ("openai_compatible", "anthropic", "gemini", "ollama")
+_SERVER_KEY_SETTINGS = {
+    "openai_compatible": "openai_api_key",
+    "anthropic": "anthropic_api_key",
+    "gemini": "gemini_api_key",
+    "groq": "groq_api_key",
+}
+SUPPORTED_PROVIDERS: tuple[str, ...] = (*_SERVER_KEY_SETTINGS, "ollama")
+
+
+def server_api_key(provider_key: str) -> str:
+    setting = _SERVER_KEY_SETTINGS.get(provider_key)
+    return getattr(settings, setting).strip() if setting else ""
 
 
 def _openai_adapter() -> ProviderAdapter:
@@ -58,10 +70,22 @@ def _ollama_adapter() -> ProviderAdapter:
     return OllamaAdapter()
 
 
+def _groq_adapter() -> ProviderAdapter:
+    api_key = server_api_key("groq")
+    if not api_key:
+        raise ProviderError(
+            "Groq is not configured.",
+            code=ProviderErrorCode.CONFIGURATION,
+            delivery_state=DeliveryState.NOT_DISPATCHED,
+        )
+    return GroqAdapter(api_key=api_key)
+
+
 _LIVE_ADAPTERS: dict[str, Callable[[], ProviderAdapter]] = {
     "openai_compatible": _openai_adapter,
     "anthropic": _anthropic_adapter,
     "gemini": _gemini_adapter,
+    "groq": _groq_adapter,
     "ollama": _ollama_adapter,
 }
 
@@ -81,6 +105,8 @@ def build_byok_adapter(
         return AnthropicAdapter(api_key=api_key, base_url=cleaned_url)
     if provider_key == "gemini":
         return GeminiAdapter(api_key=api_key, base_url=cleaned_url)
+    if provider_key == "groq":
+        return GroqAdapter(api_key=api_key)
     if provider_key == "ollama":
         return OllamaAdapter(base_url=cleaned_url or settings.ollama_base_url)
     raise ProviderError(
@@ -183,15 +209,7 @@ def is_configured(provider_key: str) -> bool:
         return False
     if settings.provider_mode == "mock":
         return True
-    if provider_key == "openai_compatible":
-        return bool(settings.openai_api_key.strip())
-    if provider_key == "anthropic":
-        return bool(settings.anthropic_api_key.strip())
-    if provider_key == "gemini":
-        return bool(settings.gemini_api_key.strip())
-    if provider_key == "ollama":
-        return False
-    return False
+    return bool(server_api_key(provider_key))
 
 
 def user_provider_sources(db: Session, user_id: str) -> dict[str, str]:
@@ -213,11 +231,7 @@ def user_provider_sources(db: Session, user_id: str) -> dict[str, str]:
         if key in sources:
             continue
         if settings.provider_mode == "live":
-            if key == "openai_compatible" and settings.openai_api_key.strip():
-                sources[key] = "server"
-            elif key == "anthropic" and settings.anthropic_api_key.strip():
-                sources[key] = "server"
-            elif key == "gemini" and settings.gemini_api_key.strip():
+            if server_api_key(key):
                 sources[key] = "server"
         elif key != "ollama":
             sources[key] = "mock"
@@ -244,12 +258,7 @@ def configured_providers_for_user(db: Session, user_id: str) -> set[str] | None:
             live_keys.add(row.provider_key)
 
     if settings.provider_mode == "live":
-        if settings.openai_api_key.strip():
-            live_keys.add("openai_compatible")
-        if settings.anthropic_api_key.strip():
-            live_keys.add("anthropic")
-        if settings.gemini_api_key.strip():
-            live_keys.add("gemini")
+        live_keys.update(key for key in _SERVER_KEY_SETTINGS if server_api_key(key))
         return live_keys
 
     return live_keys if live_keys else None

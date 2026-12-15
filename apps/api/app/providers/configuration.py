@@ -21,7 +21,7 @@ class ProviderDefinition(Frozen):
         url = urlsplit(self.base_url)
         if url.scheme not in {'http', 'https'} or not url.hostname or url.username or url.password or url.query or url.fragment:
             raise ValueError('Provider URL must be HTTP(S), without credentials/query/fragment')
-        if self.id in {'mock','openai_compatible','anthropic'}:
+        if self.id in {'mock','openai_compatible','anthropic','groq'}:
             raise ValueError('Custom provider IDs cannot override built-in adapters')
         return self
 

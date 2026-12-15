@@ -323,7 +323,7 @@ export default function SettingsPage() {
             <Heading
                 eyebrow="SETTINGS"
                 title="Account, connected providers & local models."
-                description="Connect your own API keys (BYOK) for OpenAI, Anthropic, and Gemini or run local models via Ollama. Stored keys are encrypted at rest and never exposed in browser responses."
+                description="Connect your own API keys for OpenAI, Anthropic, Gemini, or Groq, or run local models via Ollama. Stored keys are encrypted at rest."
             />
             <Notice error={error} />
 
@@ -480,23 +480,25 @@ export default function SettingsPage() {
                                         />
                                     </div>
 
-                                    <div>
-                                        <label htmlFor={`byok-url-${item.provider_key}`}>
-                                            Custom HTTPS base URL (optional)
-                                        </label>
-                                        <input
-                                            id={`byok-url-${item.provider_key}`}
-                                            type="url"
-                                            value={baseUrlDrafts[item.provider_key] ?? ""}
-                                            onChange={e =>
-                                                setBaseUrlDrafts(prev => ({
-                                                    ...prev,
-                                                    [item.provider_key]: e.target.value,
-                                                }))
-                                            }
-                                            placeholder="Leave blank for official endpoint"
-                                        />
-                                    </div>
+                                    {item.provider_key !== "groq" && (
+                                        <div>
+                                            <label htmlFor={`byok-url-${item.provider_key}`}>
+                                                Custom HTTPS base URL (optional)
+                                            </label>
+                                            <input
+                                                id={`byok-url-${item.provider_key}`}
+                                                type="url"
+                                                value={baseUrlDrafts[item.provider_key] ?? ""}
+                                                onChange={e =>
+                                                    setBaseUrlDrafts(prev => ({
+                                                        ...prev,
+                                                        [item.provider_key]: e.target.value,
+                                                    }))
+                                                }
+                                                placeholder="Leave blank for official endpoint"
+                                            />
+                                        </div>
+                                    )}
 
                                     {item.last_error && item.validation_status === "failed" && (
                                         <p className="chat-step-warn">{item.last_error}</p>

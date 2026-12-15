@@ -15,6 +15,7 @@ export function providerLabel(providerKey: string): string {
     if (key.includes("openai")) return "OpenAI";
     if (key.includes("anthropic")) return "Anthropic";
     if (key.includes("gemini") || key.includes("google")) return "Gemini";
+    if (key === "groq") return "Groq";
     if (key.includes("ollama")) return "Local Ollama";
     if (key === "mock") return "Sandbox Mock";
     return providerKey;

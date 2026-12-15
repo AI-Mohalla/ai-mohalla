@@ -15,8 +15,9 @@ Run `uv run alembic upgrade head` before first startup and after pulling migrati
 | Setting | Behavior |
 | --- | --- |
 | `APP_ENV` | `development` creates missing tables and seeds catalogs on startup. `production` requires Postgres and live inference and expects migrated, provisioned data. |
-| `PROVIDER_MODE` | `mock` uses demo server inference. `live` requires an OpenAI, Anthropic, or Gemini server credential or an operator provider definition file. Every enabled production capability needs a resolvable adapter and model ID. |
+| `PROVIDER_MODE` | `mock` uses demo server inference. `live` requires an OpenAI, Anthropic, Gemini, or Groq server credential or an operator provider definition file. Every enabled production capability needs a resolvable adapter and model ID. |
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Configure compatible cloud adapters. In live mode, `OPENAI_BASE_URL` must be an HTTP(S) URL without embedded credentials, a query, or a fragment. Production requires HTTPS. Set `ANTHROPIC_MODEL` and run `uv run python -m app.registry.seed --add-anthropic` to add its single-run/Labs capability. |
+| `GROQ_API_KEY` | Enables server inference with GroqCloud in live mode. Run `uv run python -m app.registry.seed --all --add-groq` to provision the two GPT-OSS models for Chat, workflows, single runs, and Labs. Development startup adds the Chat and workflow models automatically. |
 | `MOHALLA_FAST_MODEL`, `MOHALLA_STRONG_MODEL` | Default model IDs for initial capability seeding. Update existing catalog rows explicitly when changing their models. |
 | `PROVIDER_TIMEOUT_SECONDS` | Per-call timeout, default 60 seconds and maximum 120 seconds. Execution surfaces can impose tighter bounds. |
 | `OLLAMA_BASE_URL`, `CREDENTIAL_ENCRYPTION_KEY` | Default API-side Ollama endpoint and the stable secret used to encrypt account keys. Set a dedicated random secret in shared deployments. Keep it consistent across processes and backups. Changing the secret makes existing keys unreadable. |
@@ -38,6 +39,8 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port "$PORT"
 ```
 
 Set `PORT` to the assigned service port. Provisioning seeds capabilities, models, plans, credit packs, and system templates using the registries' existing-row rules. Review available capability rows and provider configuration before startup. `/health` reports liveness only.
+
+For an existing deployment switching to Groq as its sole server provider, disable capability rows for providers without credentials before starting production. The `groq` provider ID is built in. If an operator provider definition already uses that ID, give it a different ID and update its capability references before upgrading.
 
 For a Vercel frontend, set `API_URL` to the bare HTTPS origin of the FastAPI service and redeploy. For any hosted deployment, set the API's `CORS_ORIGINS` to the exact allowed browser origins and serve the product proxy over HTTPS. Production cookies are secure. Validate the proxy with direct `/v1/plans` and web-origin `/backend/v1/plans`, then test signup, session reuse, and streamed responses. Start a dedicated Labs worker against the same database. Workflow background tasks execute inside the API process.
 

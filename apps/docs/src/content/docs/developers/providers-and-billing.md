@@ -11,12 +11,14 @@ Provider settings and billing records require a signed-in account. Use the [API 
 | --- | --- |
 | `GET /v1/runtime/status` | Reads server inference and payment modes and adapter configuration flags. |
 | `GET /v1/providers/configs` | Lists connection status and effective sources. A saved key is represented by a masked hint. |
-| `PUT /v1/providers/configs/{provider_key}` | Saves or updates an account connection. Supported keys are `openai_compatible`, `anthropic`, `gemini`, and `ollama`. Include `base_url` only when needed and use `is_enabled` to control the connection. |
+| `PUT /v1/providers/configs/{provider_key}` | Saves or updates an account connection. Supported keys are `openai_compatible`, `anthropic`, `gemini`, `groq`, and `ollama`. Include `base_url` only when needed and use `is_enabled` to control the connection. |
 | `POST /v1/providers/configs/{provider_key}/validate` | Runs a real inference probe with stored or submitted settings. Inspect the validation status returned in the body. |
 | `GET /v1/providers/ollama/models` | Lists models from an Ollama server reachable by the API, using its configured URL or the optional `base_url` query parameter. |
 | `DELETE /v1/providers/configs/{provider_key}` | Removes the saved account configuration. |
 
 Use authenticated `GET /v1/models` after an update to refresh model and source metadata. Keep credential request bodies out of client logs and telemetry. See [connecting providers](/using/providers-and-billing/) for the workspace flow.
+
+For `groq`, leave `base_url` blank on save and validation. Validation defaults to `openai/gpt-oss-20b`. The connection accepts custom GroqCloud text model IDs through `custom_models`.
 
 ## Credits and checkout
 

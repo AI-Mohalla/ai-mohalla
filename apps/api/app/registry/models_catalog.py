@@ -4,6 +4,50 @@ from sqlalchemy.orm import Session
 
 from app.domain.models import ModelSpec
 from app.persistence.models import ModelRegistryRow, UserProviderConfigRow
+from app.providers.groq import DEFAULT_GROQ_MODEL
+
+
+def groq_model_specs() -> list[ModelSpec]:
+    return [
+        ModelSpec(
+            id="groq-gpt-oss-20b",
+            name="GPT-OSS 20B (Groq)",
+            provider_key="groq",
+            model_id=DEFAULT_GROQ_MODEL,
+            description="Fast text model for everyday explanations, summaries, and coding.",
+            supported_tasks=["explain", "summarize", "code", "writing", "analysis", "other"],
+            strengths=["explain", "summarize", "other"],
+            modalities=["text"],
+            context_window=131_072,
+            supports_tools=True,
+            input_cost_per_1m_usd=0.17,
+            output_cost_per_1m_usd=0.36,
+            avg_latency_ms=800,
+            quality_tier=2,
+            cost_tier=1,
+            latency_tier=1,
+            min_plan_tier="free",
+        ),
+        ModelSpec(
+            id="groq-gpt-oss-120b",
+            name="GPT-OSS 120B (Groq)",
+            provider_key="groq",
+            model_id="openai/gpt-oss-120b",
+            description="Text reasoning model for analysis, coding, and architecture.",
+            supported_tasks=["explain", "summarize", "code", "writing", "analysis", "architecture", "research", "other"],
+            strengths=["analysis", "architecture", "code"],
+            modalities=["text"],
+            context_window=131_072,
+            supports_tools=True,
+            input_cost_per_1m_usd=0.33,
+            output_cost_per_1m_usd=0.71,
+            avg_latency_ms=1500,
+            quality_tier=3,
+            cost_tier=2,
+            latency_tier=2,
+            min_plan_tier="free",
+        ),
+    ]
 
 
 def default_model_registry() -> list[ModelSpec]:
@@ -134,6 +178,7 @@ def default_model_registry() -> list[ModelSpec]:
             available=True,
             is_default=False,
         ),
+        *groq_model_specs(),
     ]
 
 
@@ -162,12 +207,13 @@ def row_to_model_spec(row: ModelRegistryRow) -> ModelSpec:
 
 
 def seed_model_registry(session: Session) -> None:
-    existing = session.scalars(select(ModelRegistryRow)).first()
-    if existing is not None:
-        return
-    for spec in default_model_registry():
-        session.add(ModelRegistryRow(**spec.model_dump()))
-    session.commit()
+    existing_ids = set(session.scalars(select(ModelRegistryRow.id)))
+    # Backfill the new provider on existing installations and preserve catalog edits.
+    specs = groq_model_specs() if existing_ids else default_model_registry()
+    missing = [spec for spec in specs if spec.id not in existing_ids]
+    if missing:
+        session.add_all(ModelRegistryRow(**spec.model_dump()) for spec in missing)
+        session.commit()
 
 
 def models_from_rows(session: Session) -> list[ModelSpec]:

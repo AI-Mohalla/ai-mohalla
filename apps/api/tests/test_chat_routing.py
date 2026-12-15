@@ -51,7 +51,7 @@ def test_routing_preferences_select_distinct_specialized_models() -> None:
     assert research_quality.selected_model_registry_id == "gemini-2.5-pro"
     assert research_speed.selected_model_registry_id == "gemini-2.5-flash"
     assert research_cost.selected_model_registry_id == "gemini-2.5-flash"
-    assert code_quality.selected_model_registry_id in {"anthropic-claude-sonnet", "openai-gpt-4o"}
+    assert code_quality.selected_model_registry_id in {"anthropic-claude-sonnet", "openai-gpt-4o", "groq-gpt-oss-120b"}
     assert summarize_balanced.selected_model_registry_id in {"gemini-2.5-flash", "openai-gpt-4o-mini"}
     assert len(research_quality.ranked_model_ids) == len(models)
 

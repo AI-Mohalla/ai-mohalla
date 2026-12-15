@@ -10,7 +10,7 @@
 | Developer Mode | Visual graph editor, validation, versioned execution, branching, loop bounds, approval checkpoints, selected tools and utilities, and execution monitoring. |
 | Templates | Seven seeded system graphs, import into editable workflows, and private templates. |
 | Experiment Labs | Worker-backed explicit comparisons, per-call results, assessments, and export. |
-| Inference | Mock and server adapters, account connections for OpenAI, Anthropic, and Gemini, and models hosted by a reachable Ollama daemon for Chat and workflows. |
+| Inference | Mock and server adapters, account connections for OpenAI, Anthropic, Gemini, and Groq, and models hosted by a reachable Ollama daemon for Chat and workflows. |
 | Billing | Plans, usage accounting, credit reservations and settlement, sandbox checkout, and a live Razorpay integration path. |
 | Documentation | Standalone searchable public guides and generated reference, with contributor onboarding and architecture in the repository. |
 

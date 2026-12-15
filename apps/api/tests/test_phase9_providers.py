@@ -6,12 +6,16 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
+from app.persistence import database
+from app.persistence.models import ModelRegistryRow
 from app.providers.anthropic import AnthropicAdapter
 from app.providers.base import CompletionRequest, ProviderError, ProviderErrorCode
 from app.providers.crypto import decrypt_secret, encrypt_secret, mask_api_key
 from app.providers.gemini import GeminiAdapter
 from app.providers.ollama import OllamaAdapter, validate_ollama_base_url
 from app.providers.openai_compatible import OpenAICompatibleAdapter
+from app.registry.models_catalog import seed_model_registry
 
 
 _REAL_ASYNC_CLIENT = httpx.AsyncClient
@@ -20,6 +24,99 @@ _REAL_ASYNC_CLIENT = httpx.AsyncClient
 def _patch_httpx(monkeypatch: pytest.MonkeyPatch, handler: Callable[[httpx.Request], httpx.Response]) -> None:
     transport = httpx.MockTransport(handler)
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: _REAL_ASYNC_CLIENT(transport=transport, **kw))
+
+
+def test_groq_byok_validation_and_chat(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = "gsk-fake-account-key"
+    config_url = "/v1/providers/configs/groq"
+    saved = client.put(config_url, json={"api_key": key})
+    assert saved.status_code == 200
+    assert saved.json()["effective_source"] == "byok"
+    assert saved.json()["default_test_model"] == "openai/gpt-oss-20b"
+    assert key not in saved.text
+    assert client.put(config_url, json={"base_url": "https://example.com/v1"}).status_code == 422
+    assert client.post(f"{config_url}/validate", json={"base_url": "https://example.com/v1"}).status_code == 422
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert str(req.url) == "https://api.groq.com/openai/v1/chat/completions"
+        assert req.headers["authorization"] == f"Bearer {key}"
+        payload = json.loads(req.content)
+        assert payload["model"] in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
+        assert payload["max_completion_tokens"] > 0
+        assert "max_tokens" not in payload
+        if payload.get("stream"):
+            return httpx.Response(
+                200,
+                text='data: {"choices":[{"delta":{"content":"Hello from Groq"}}]}\n\ndata: [DONE]\n\n',
+                headers={"content-type": "text/event-stream"},
+            )
+        return httpx.Response(200, json={
+            "model": payload["model"],
+            "choices": [{"message": {"content": "Hello from Groq"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 4, "total_tokens": 16},
+        })
+
+    _patch_httpx(monkeypatch, handler)
+    validated = client.post(f"{config_url}/validate", json={})
+    assert validated.status_code == 200
+    assert validated.json()["probe"]["model_id"] == "openai/gpt-oss-20b"
+    models = [model for model in client.get("/v1/models").json() if model["provider_key"] == "groq"]
+    assert {model["model_id"] for model in models} == {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
+    assert all(model["provider_configured"] and model["credential_source"] == "byok" for model in models)
+
+    session_id = client.post("/v1/chat/sessions", json={}).json()["id"]
+    messages_url = f"/v1/chat/sessions/{session_id}/messages"
+    response = client.post(messages_url, json={"content": "Explain Python lists."})
+    assert response.status_code == 200
+    assistant = response.json()["assistant_message"]
+    assert assistant["content"] == "Hello from Groq"
+    assert (assistant["tokens_in"], assistant["tokens_out"]) == (12, 4)
+    assert assistant["execution_trace"]["steps"][0]["credential_source"] == "byok"
+
+    streamed = client.post(f"{messages_url}/stream", json={"content": "Give an example."})
+    assert streamed.status_code == 200
+    assert "event: delta" in streamed.text
+    assert "Hello from Groq" in streamed.text
+    assert "event: done" in streamed.text
+
+
+def test_groq_server_provisioning_and_registry_backfill(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.registry.seed import main
+
+    monkeypatch.setattr(settings, "provider_mode", "live")
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", "gsk-fake-server-key")
+    monkeypatch.setattr("sys.argv", ["seed", "--all", "--add-groq"])
+    with database.SessionLocal() as session:
+        session.delete(session.get(ModelRegistryRow, "groq-gpt-oss-20b"))
+        existing = session.get(ModelRegistryRow, "openai-gpt-4o-mini")
+        existing.name = "Existing catalog override"
+        session.commit()
+        seed_model_registry(session)
+        assert session.get(ModelRegistryRow, "groq-gpt-oss-20b") is not None
+        assert existing.name == "Existing catalog override"
+
+    main()
+    main()
+    models = [model for model in client.get("/v1/models").json() if model["provider_key"] == "groq"]
+    assert len(models) == 2
+    assert all(model["provider_configured"] and model["credential_source"] == "server" for model in models)
+    candidates = client.get("/v1/labs/candidates").json()["items"]
+    assert {candidate["id"] for candidate in candidates} == {"groq-gpt-oss-20b", "groq-gpt-oss-120b"}
+    assert client.get("/v1/runtime/status").json()["providers"]["groq"] is True
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.url.host == "api.groq.com"
+        assert req.headers["authorization"] == "Bearer gsk-fake-server-key"
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Groq server reply"}}]})
+
+    _patch_httpx(monkeypatch, handler)
+    run = client.post("/v1/runs", json={"goal": "Explain Python lists."})
+    assert run.status_code == 200
+    assert run.json()["status"] == "succeeded"
+    assert run.json()["output"] == "Groq server reply"
 
 
 # ── 1. Encryption & masking ────────────────────────────────────────────────

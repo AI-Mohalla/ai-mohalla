@@ -48,6 +48,7 @@ def runtime_status(user: UserRow = Depends(current_user)) -> RuntimeStatusOut:
             "openai_compatible": bool(settings.openai_api_key.strip()),
             "anthropic": bool(settings.anthropic_api_key.strip()),
             "gemini": bool(settings.gemini_api_key.strip()),
+            "groq": bool(settings.groq_api_key.strip()),
         },
         workflow_limits={
             "max_iterations": settings.workflow_max_iterations,

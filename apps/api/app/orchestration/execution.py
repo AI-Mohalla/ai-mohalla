@@ -16,12 +16,14 @@ def now():
 
 
 def snapshot(capability, prompt: str, **extra):
+    provider = capability.provider_key
+    uses_openai_payload = provider in {"openai_compatible", "groq"}
     return {"version": "execution-v1", "capability": capability.model_dump(mode="json"),
             "prompt": prompt, "mode": settings.provider_mode,
-            "provider_identity": "anthropic" if capability.provider_key == "anthropic" else "openai-compatible endpoint",
-            "adapter_key": capability.provider_key,
-            "system_prompt": "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked." if capability.provider_key == "openai_compatible" else None,
-            "sampling": {"temperature": 0.3} if capability.provider_key == "openai_compatible" else {}, "max_output_tokens": 2048,
+            "provider_identity": provider if provider in {"anthropic", "groq"} else "openai-compatible endpoint",
+            "adapter_key": provider,
+            "system_prompt": "You are AI Mohalla. Accomplish the user's goal clearly. Do not mention model names unless asked." if uses_openai_payload else None,
+            "sampling": {"temperature": 0.3} if uses_openai_payload else {}, "max_output_tokens": 2048,
             "timeout_seconds": min(60, settings.provider_timeout_seconds), **extra}
 
 

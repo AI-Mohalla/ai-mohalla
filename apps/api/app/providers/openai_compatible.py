@@ -56,6 +56,10 @@ def _usage(value: object) -> TokenUsage:
 
 class OpenAICompatibleAdapter:
     key = "openai_compatible"
+    _token_limit_field = "max_tokens"
+    _missing_key_message = "Live mode requires OPENAI_API_KEY."
+    _validation_name = "OpenAI Validation"
+    _validation_token_limit = 16
 
     def __init__(self, api_key: str | None = None, base_url: str | None = None, *, allow_keyless: bool = False) -> None:
         self.allow_keyless = allow_keyless
@@ -79,7 +83,7 @@ class OpenAICompatibleAdapter:
             "model": request.model_id,
             "messages": conversation,
             "temperature": request.temperature if request.temperature is not None else 0.3,
-            "max_tokens": request.max_output_tokens,
+            self._token_limit_field: request.max_output_tokens,
         }
         if request.json_mode:
             payload["response_format"] = {"type": "json_object"}
@@ -90,7 +94,7 @@ class OpenAICompatibleAdapter:
     async def complete(self, request: CompletionRequest) -> CompletionResult:
         if not self.api_key.strip() and not self.allow_keyless:
             raise ProviderError(
-                "Live mode requires OPENAI_API_KEY.",
+                self._missing_key_message,
                 code=ProviderErrorCode.CONFIGURATION,
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
@@ -145,7 +149,7 @@ class OpenAICompatibleAdapter:
     async def stream(self, request: CompletionRequest) -> AsyncIterator[str]:
         if not self.api_key.strip() and not self.allow_keyless:
             raise ProviderError(
-                "Live mode requires OPENAI_API_KEY.",
+                self._missing_key_message,
                 code=ProviderErrorCode.CONFIGURATION,
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
@@ -188,9 +192,9 @@ class OpenAICompatibleAdapter:
             CompletionRequest(
                 prompt="Reply with OK.",
                 model_id=target,
-                capability_name="OpenAI Validation",
+                capability_name=self._validation_name,
                 system_prompt="Reply concisely with OK.",
-                max_output_tokens=16,
+                max_output_tokens=self._validation_token_limit,
                 temperature=0.0,
             )
         )

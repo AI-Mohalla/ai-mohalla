@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     anthropic_model: str = ""
     gemini_api_key: str = Field(default="", repr=False)
     gemini_model: str = "gemini-2.5-flash"
+    groq_api_key: str = Field(default="", repr=False)
     ollama_base_url: str = Field(default="http://127.0.0.1:11434", repr=False)
     credential_encryption_key: str = Field(default="", repr=False)
     mohalla_fast_model: str = "gpt-4o-mini"
@@ -65,9 +66,13 @@ class Settings(BaseSettings):
                 self.openai_api_key.strip()
                 or self.anthropic_api_key.strip()
                 or self.gemini_api_key.strip()
+                or self.groq_api_key.strip()
                 or self.provider_config_path
             ):
-                raise ValueError("Live mode requires OPENAI_API_KEY.")
+                raise ValueError(
+                    "Live mode requires OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, "
+                    "GROQ_API_KEY, or PROVIDER_CONFIG_PATH."
+                )
             try:
                 url = urlsplit(self.openai_base_url)
                 url.port

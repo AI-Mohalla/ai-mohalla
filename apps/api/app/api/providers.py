@@ -19,8 +19,10 @@ from app.providers.crypto import decrypt_secret, encrypt_secret, mask_api_key
 from app.providers.factory import (
     SUPPORTED_PROVIDERS,
     build_byok_adapter,
+    server_api_key,
     user_provider_sources,
 )
+from app.providers.groq import DEFAULT_GROQ_MODEL
 from app.providers.ollama import OllamaAdapter, validate_ollama_base_url
 
 providers_router = APIRouter(prefix="/v1/providers", tags=["Providers & BYOK"])
@@ -29,6 +31,7 @@ _DEFAULT_MODELS: dict[str, str] = {
     "openai_compatible": "gpt-4o-mini",
     "anthropic": "claude-3-5-haiku-20241022",
     "gemini": "gemini-2.5-flash",
+    "groq": DEFAULT_GROQ_MODEL,
     "ollama": "",
 }
 
@@ -75,16 +78,9 @@ def _assert_supported(provider_key: str) -> None:
         raise HTTPException(404, f"Unsupported provider '{provider_key}'.")
 
 
-def _server_configured(provider_key: str) -> bool:
-    if settings.provider_mode != "live":
-        return False
-    if provider_key == "openai_compatible":
-        return bool(settings.openai_api_key.strip())
-    if provider_key == "anthropic":
-        return bool(settings.anthropic_api_key.strip())
-    if provider_key == "gemini":
-        return bool(settings.gemini_api_key.strip())
-    return False
+def _check_base_url_override(provider_key: str, base_url: str | None) -> None:
+    if provider_key == "groq" and base_url and base_url.strip():
+        raise HTTPException(422, "Groq uses the official endpoint. Leave base_url blank.")
 
 
 def _serialize_config(
@@ -102,7 +98,7 @@ def _serialize_config(
         "validation_status": row.validation_status if row else "unverified",
         "last_error": row.last_error if row else None,
         "last_validated_at": timestamp(row.last_validated_at) if row and row.last_validated_at else None,
-        "server_configured": _server_configured(provider_key),
+        "server_configured": settings.provider_mode == "live" and bool(server_api_key(provider_key)),
         "effective_source": effective_sources.get(provider_key, "unconfigured"),
         "default_test_model": _DEFAULT_MODELS.get(provider_key, ""),
     }
@@ -134,6 +130,7 @@ def upsert_provider_config(
     user: UserRow = Depends(current_user),
 ) -> dict[str, Any]:
     _assert_supported(provider_key)
+    _check_base_url_override(provider_key, body.base_url)
     row = db.scalar(
         select(UserProviderConfigRow).where(
             UserProviderConfigRow.user_id == user.id,
@@ -215,6 +212,7 @@ async def validate_provider_config(
     user: UserRow = Depends(current_user),
 ) -> dict[str, Any]:
     _assert_supported(provider_key)
+    _check_base_url_override(provider_key, body.base_url)
     row = db.scalar(
         select(UserProviderConfigRow).where(
             UserProviderConfigRow.user_id == user.id,
@@ -228,15 +226,7 @@ async def validate_provider_config(
     elif row and row.api_key_encrypted:
         api_key = decrypt_secret(row.api_key_encrypted)
     elif settings.provider_mode == "live":
-        api_key = (
-            settings.openai_api_key
-            if provider_key == "openai_compatible"
-            else settings.anthropic_api_key
-            if provider_key == "anthropic"
-            else settings.gemini_api_key
-            if provider_key == "gemini"
-            else ""
-        )
+        api_key = server_api_key(provider_key)
 
     base_url = body.base_url.strip() if body.base_url and body.base_url.strip() else (row.base_url if row else None)
     if provider_key == "ollama":
