@@ -13,7 +13,7 @@ These endpoints use the same session cookie as task submission. There is no publ
 
 Legacy task executions can include `routing_record_version: "routing-record-v1"` in `execution.configuration`, with `routing_decision`, `catalog_snapshot`, and `task_understanding`. The decision records policy version, ranked candidates, exclusions and weighted score components. The snapshot preserves metadata passed to the policy after any provider prefiltering; it does not describe every configured provider. Scores use configured tiers, not measured quality or monetary cost. These optional fields survive provider failure but are absent from older executions, explicit Labs comparisons and tasks that fail before execution admission.
 
-Catalog-aware tasks use `routing-record-v2` and include policy context, facts and saved routing options. The execution response also lists the child attempts, if any. Signed-in clients can read `GET /v1/routing/catalog`, read or update `/v1/routing/settings`, and send a goal and preference to `POST /v1/routing/preview` without making a provider call. `max_attempts` defaults to one. Increasing it permits bounded fallback after definitive configuration or rate-limit failures. An unknown delivery outcome ends the run.
+Catalog-aware tasks use `routing-record-v2` and include policy context, facts and saved routing options. The execution response also lists the child attempts, if any. Clients can read the public `GET /v1/routing/catalog`. Signed-in clients can read or update `/v1/routing/settings`, and send a goal and preference to `POST /v1/routing/preview` without making a provider call. `max_attempts` defaults to one. Increasing it permits bounded fallback after definitive configuration or rate-limit failures. An unknown delivery outcome ends the run.
 
 ## Labs
 
@@ -38,3 +38,7 @@ The 202 response contains a persisted comparison and scheduled execution IDs. Th
 `POST /v1/labs/{id}/executions/{execution_id}/assessments` accepts a human rating with notes, a `valid_json` check, or a `required_phrases` check. Only succeeded outputs can be assessed. Assessments are append-only and retain their author and evaluator version.
 
 See the [generated API reference](/developers/reference/) for schemas. Failure statuses, unknown usage and individual repetitions must remain visible in integrations. No endpoint guarantees factual correctness or monetary spending limits.
+
+## Unified History
+
+`GET /v1/history` includes chat sessions, assistant executions, workflow executions, single runs, and Labs comparisons. Filter with `kind`, `status`, `q`, `model`, `workflow_name`, `date_from`, or `date_to`. Use `limit` and `offset` for this endpoint. Each item has a `kind` and may include the associated session or workflow ID. The `detail_url` points to the web app.

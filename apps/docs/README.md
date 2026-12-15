@@ -28,7 +28,7 @@ Astro can leave its server running in the background. Stop the docs preview with
 Content lives in `src/content/docs/`. Use Markdown for articles and MDX when a page needs Starlight components. Add a title and description in frontmatter and update the sidebar in `astro.config.mjs` for a new guide.
 
 - `start/`: orientation and local preview setup; people with access to an existing instance can skip setup.
-- `using/`: submitting goals, preferences, results/traces and examples.
+- `using/`: Chat, workflow execution, Labs, providers, billing, and history.
 - `developers/`: API integration guides, discovery, error behavior and generated reference.
 - `help/`: troubleshooting and honest current limitations.
 
@@ -47,7 +47,7 @@ pnpm build
 
 Generation imports the API without starting its lifespan, forces development/mock mode, an in-memory database URL and a blank provider key in the generator process, and makes no database/model requests. No running service or real credentials are required. Set `MOHALLA_PYTHON` to an absolute Python executable path if the backend environment is not at `apps/api/.venv`.
 
-Commit both generated files with API changes. `api:check` fails when they drift from the current backend. Ordinary docs installs/builds use the committed files and do not require Python. Runtime errors not declared by OpenAPI are explained in the error guide and called out in the generated reference.
+Commit both generated files with API changes. `api:check` fails when they drift from the current backend. Ordinary docs installs/builds use the committed files and do not require Python. The generated reference reflects declared OpenAPI responses. Integration guides cover session handling, SSE event bodies, and runtime errors.
 
 ## Before a docs PR
 

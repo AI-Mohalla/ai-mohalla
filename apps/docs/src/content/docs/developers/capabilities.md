@@ -27,3 +27,7 @@ Unavailable entries may still appear in the listing. The router excludes them an
 Both entries support the current explain, summarize, code, and other task categories. Instance operators can change the catalog, so integrations should not rely on those names or tiers forever. The endpoint response remains the source for the instance’s current catalog.
 
 Tier values represent configured characteristics, not measured benchmarks or pricing. See [preferences](/using/preferences/) and the schema in the [API reference](/developers/reference/).
+
+## Chat and workflow models
+
+Use authenticated `GET /v1/models` for the account's model registry. This lists model IDs, supported tasks, modalities, plan tier, availability, and credential source. A listed model may still be ineligible for a particular request. Use model registry IDs for explicit workflow model choices. For Labs, discover selectable capability IDs through `GET /v1/labs/candidates`.

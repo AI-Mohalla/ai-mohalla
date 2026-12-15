@@ -1,48 +1,26 @@
 ---
-title: "Handle errors & failed runs"
-description: "Distinguish request errors, execution failures and storage failures."
+title: "Handle API and execution errors"
+description: "Recover from rejected requests, failed executions, and incomplete streams."
 ---
 
-Handle the HTTP response first, then the run status. The two describe different stages of the request.
+Check the HTTP status, then inspect the saved execution or terminal stream event. A single run can return HTTP 200 with `status: failed`. Workflow and Labs creation can return HTTP 202 while the work is still pending.
 
-| Outcome | Meaning | Client action |
-| --- | --- | --- |
-| HTTP 200, `status: succeeded` | The run produced and saved an output | Read `output` and optional `trace` |
-| HTTP 200, `status: failed` | Selection or execution failed and a failed run was saved | Read `error`; `trace` may be null |
-| HTTP 422 | Request validation failed | Fix the input before retrying |
-| HTTP 503 during run creation | The backend could not complete database work/save the run | Report temporary failure; be careful about retrying execution |
-| Connection error or another non-2xx response | The service, proxy, or request failed outside the normal run flow | Handle as a transport/service error |
+| Status | Meaning and next action |
+| --- | --- |
+| 401 | Session is missing, expired, or revoked. Sign in again. |
+| 402 | Insufficient credits for the requested Chat or workflow operation. The Chat stream can also report this in an `error` event after HTTP 200. |
+| 403 | The write was rejected by origin checks or an applicable plan limit. Read the response detail. |
+| 404 | The record is missing or unavailable to the current account. |
+| 409 | The request conflicts with saved state, such as an active run, mismatched idempotency key, or an execution that is no longer waiting for approval. |
+| 415 | Send `Content-Type: application/json` for protected writes, including empty JSON requests such as logout. |
+| 422 | Fix invalid request data. Framework validation errors have an array of `loc`, `msg`, and `type` entries under `detail`. |
+| 429 | An endpoint rate limit was reached. Honor `Retry-After` when supplied. |
+| 503 | Database work could not complete. Check saved state before reissuing execution. |
 
-## A failed run is a valid response
+## Recover after a timeout or disconnect
 
-The shape below is illustrative; the message depends on the failure:
+Use [run history](/developers/workspace-and-labs/#tasks) with the original single-run idempotency key to identify accepted work. A run with unknown delivery may already have reached the provider. For Chat, retrieve the conversation. For Labs and workflows, retrieve the saved comparison or execution and check its status. Workflow reruns and new Chat sends create additional execution work.
 
-```json
-{
-  "run_id": "example-run-id",
-  "status": "failed",
-  "output": "",
-  "error": "No capabilities are available. Please try again later.",
-  "trace": null
-}
-```
+Provider failures can be recorded in the result even when the API request succeeded. Inspect traces and per-attempt outcomes. Policy-controlled fallback is bounded and differs by surface. Keep partial and failed results visible to users.
 
-Provider failures after selection normally have a trace. No fallback runs automatically. Unknown internal exception details are not sent back to the client.
-
-## Validation failures
-
-Goals must be nonempty after whitespace trimming and at most 20,000 characters. The optional preference must be `quality`, `speed`, `cost`, or `balanced`. FastAPI returns a `detail` array describing validation errors. Consult the generated `HTTPValidationError` schema rather than depending on one exact English error string.
-
-## Persistence failures
-
-A run creation database error returns HTTP 503 with a short `detail` message. The provider may already have completed before saving failed. Repeating the request can call the provider again and incur another charge.
-
-## Retry and timeout behavior
-
-This preview has no idempotency keys, automatic retries, or cancellation endpoint. A client timeout does not guarantee a run was never saved. Do not implement blind retries of paid or important tasks without considering duplicate execution.
-
-Provider timeouts, HTTP errors, malformed responses and empty answers become failed runs. Show a useful error to the caller and keep their original goal available for recovery.
-
-## Authentication
-
-HTTP 401 means the session is missing, expired or revoked; sign in again. HTTP 403 rejects an untrusted Origin or cross-site write. HTTP 415 requires `Content-Type: application/json` on writes, including logout. Signup returns 409 if the account cannot be created with that email; try signing in. HTTP 429 on login/signup includes `Retry-After`; wait before retrying. No automatic password recovery is available yet.
+The `X-Request-ID` response header can help correlate logs. Share it along with a saved record ID when reporting an issue.

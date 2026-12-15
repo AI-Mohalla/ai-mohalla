@@ -1,19 +1,15 @@
 ---
-title: "Choose a preference"
-description: "Understand quality, speed, cost and balanced priorities."
+title: "Choose a priority"
+description: "Understand how Balanced, Quality, Speed, and Cost influence routing."
 ---
 
-Preferences tell the router which characteristics to prioritize.
+A priority changes how Mohalla ranks eligible candidates. Availability, model capabilities, account limits, and the request itself can affect which candidates are eligible.
 
-| Interface choice | API value | Priority |
-| --- | --- | --- |
-| Balanced | `balanced` | Quality, cost, and latency together |
-| Quality | `quality` | Higher expected quality |
-| Speed | `speed` | Lower expected latency |
-| Lower cost (Cost on the homepage) | `cost` | Lower estimated cost |
+| Priority | When to use it |
+| --- | --- |
+| **Balanced** (`balanced`) | Use the default for general requests without a strong preference. |
+| **Quality** (`quality`) | Give more weight to configured quality signals for a demanding task. |
+| **Speed** (`speed`) | Favor candidates estimated to respond faster. |
+| **Cost** (`cost`) | Favor candidates estimated to use fewer resources. |
 
-Balanced is the default. Several preferences can select the same capability.
-
-Mohalla classifies the task using keywords, then scores eligible capabilities. Catalog-aware routing uses available quality and latency evidence and list-price estimates. When measurements are missing, it can use configured quality tiers and mark cost or speed as unknown. Legacy routing uses configured tiers for all three priorities.
-
-The selected capability and its explanation appear in the trace. For API clients, [routing settings](/developers/workspace-and-labs/) let you set constraints such as an estimated-cost limit. Estimates depend on catalog information and token counts. Actual provider charges can differ.
+The same model can be selected under multiple priorities. Estimates depend on the configured catalog and routing policy. Check [Usage & Billing](/using/providers-and-billing/#usage-and-billing) for Mohalla credit usage and [Experiment Labs](/using/experiment-labs/) to compare explicitly selected configurations.

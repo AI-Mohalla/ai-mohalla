@@ -4,7 +4,7 @@ description: Get started with AI Mohalla and integrate with its API.
 template: splash
 hero:
   title: AI Mohalla documentation
-  tagline: Learn how to run a goal, understand the routing behind your results, and integrate AI Mohalla with your application.
+  tagline: Get started with routed chat, build visual workflows, run model comparisons, or integrate the API.
   actions:
     - text: Start using Mohalla
       link: /start/quickstart/
@@ -21,9 +21,10 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <CardGrid>
   <LinkCard title="Run your first goal" description="Submit a goal and review the answer and execution details." href="/using/your-first-goal/" />
-  <LinkCard title="Choose your priorities" description="See how quality, speed, cost, and balance affect routing." href="/using/preferences/" />
+  <LinkCard title="Build and run workflows" description="Import a template, configure steps, and inspect the executed graph." href="/using/workflows/" />
+  <LinkCard title="Compare configurations" description="Use Experiment Labs to run and assess saved comparisons." href="/using/experiment-labs/" />
   <LinkCard title="Read results and traces" description="Find out what ran, why it was selected, and how to recognize demo output." href="/using/results-and-traces/" />
   <LinkCard title="Browse the API reference" description="Look up endpoints and fields in the generated OpenAPI reference." href="/developers/reference/" />
   <LinkCard title="Troubleshoot a problem" description="Resolve connection issues, provider errors, and common local setup problems." href="/help/troubleshooting/" />
-  <LinkCard title="Check current limitations" description="See which capabilities are available and where the local setup is required." href="/help/current-limitations/" />
+  <LinkCard title="Check current limitations" description="Review limits for accounts, inference, and execution." href="/help/current-limitations/" />
 </CardGrid>

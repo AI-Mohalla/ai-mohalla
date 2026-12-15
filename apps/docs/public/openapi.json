@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "ApprovalDecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "feedback": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Feedback",
+            "type": "string"
+          },
+          "run_async": {
+            "default": true,
+            "title": "Run Async",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ApprovalDecisionIn",
+        "type": "object"
+      },
       "AssessmentCreate": {
         "properties": {
           "kind": {
@@ -229,6 +258,320 @@
         "title": "CapabilityOut",
         "type": "object"
       },
+      "ChatEstimateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "preference": {
+            "$ref": "#/components/schemas/Preference",
+            "default": "balanced"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ChatEstimateIn",
+        "type": "object"
+      },
+      "ChatMessageCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ChatMessageCreate",
+        "type": "object"
+      },
+      "ChatMessageOut": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credits_used": {
+            "default": 0,
+            "title": "Credits Used",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "execution_trace": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Trace"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "preference": {
+            "title": "Preference",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "routing_decision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routing Decision"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tokens_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens In"
+          },
+          "tokens_out": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Out"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "role",
+          "content",
+          "preference",
+          "status",
+          "created_at"
+        ],
+        "title": "ChatMessageOut",
+        "type": "object"
+      },
+      "ChatSessionCreate": {
+        "properties": {
+          "default_preference": {
+            "$ref": "#/components/schemas/Preference",
+            "default": "balanced"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ChatSessionCreate",
+        "type": "object"
+      },
+      "ChatSessionDetailOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_preference": {
+            "title": "Default Preference",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "default_preference",
+          "created_at",
+          "updated_at",
+          "messages"
+        ],
+        "title": "ChatSessionDetailOut",
+        "type": "object"
+      },
+      "ChatSessionSummaryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_preference": {
+            "title": "Default Preference",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "default_preference",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ChatSessionSummaryOut",
+        "type": "object"
+      },
+      "ChatSessionUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "default_preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ChatSessionUpdate",
+        "type": "object"
+      },
+      "ChatTurnOut": {
+        "properties": {
+          "assistant_message": {
+            "$ref": "#/components/schemas/ChatMessageOut"
+          },
+          "session": {
+            "$ref": "#/components/schemas/ChatSessionSummaryOut"
+          },
+          "user_message": {
+            "$ref": "#/components/schemas/ChatMessageOut"
+          }
+        },
+        "required": [
+          "session",
+          "user_message",
+          "assistant_message"
+        ],
+        "title": "ChatTurnOut",
+        "type": "object"
+      },
       "ComparisonCreate": {
         "additionalProperties": false,
         "properties": {
@@ -415,6 +758,74 @@
         "title": "Credentials",
         "type": "object"
       },
+      "CreditBalanceOut": {
+        "properties": {
+          "last_reset_at": {
+            "format": "date-time",
+            "title": "Last Reset At",
+            "type": "string"
+          },
+          "monthly_allowance": {
+            "title": "Monthly Allowance",
+            "type": "integer"
+          },
+          "monthly_remaining": {
+            "title": "Monthly Remaining",
+            "type": "integer"
+          },
+          "purchased_remaining": {
+            "title": "Purchased Remaining",
+            "type": "integer"
+          },
+          "reserved_credits": {
+            "default": 0,
+            "title": "Reserved Credits",
+            "type": "integer"
+          },
+          "total_remaining": {
+            "title": "Total Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "monthly_remaining",
+          "purchased_remaining",
+          "total_remaining",
+          "monthly_allowance",
+          "last_reset_at"
+        ],
+        "title": "CreditBalanceOut",
+        "type": "object"
+      },
+      "CustomModelIn": {
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Model Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "model_id"
+        ],
+        "title": "CustomModelIn",
+        "type": "object"
+      },
       "ExecutionOut": {
         "properties": {
           "assessments": {
@@ -522,6 +933,197 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "ModelRegistryOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "avg_latency_ms": {
+            "title": "Avg Latency Ms",
+            "type": "integer"
+          },
+          "context_window": {
+            "title": "Context Window",
+            "type": "integer"
+          },
+          "cost_tier": {
+            "title": "Cost Tier",
+            "type": "integer"
+          },
+          "credential_source": {
+            "default": "mock",
+            "title": "Credential Source",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "input_cost_per_1m_usd": {
+            "title": "Input Cost Per 1M Usd",
+            "type": "number"
+          },
+          "latency_tier": {
+            "title": "Latency Tier",
+            "type": "integer"
+          },
+          "min_plan_tier": {
+            "title": "Min Plan Tier",
+            "type": "string"
+          },
+          "modalities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modalities",
+            "type": "array"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output_cost_per_1m_usd": {
+            "title": "Output Cost Per 1M Usd",
+            "type": "number"
+          },
+          "provider_configured": {
+            "title": "Provider Configured",
+            "type": "boolean"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "quality_tier": {
+            "title": "Quality Tier",
+            "type": "integer"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strengths",
+            "type": "array"
+          },
+          "supported_tasks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supported Tasks",
+            "type": "array"
+          },
+          "supports_tools": {
+            "title": "Supports Tools",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "provider_key",
+          "model_id",
+          "description",
+          "supported_tasks",
+          "strengths",
+          "modalities",
+          "context_window",
+          "supports_tools",
+          "input_cost_per_1m_usd",
+          "output_cost_per_1m_usd",
+          "avg_latency_ms",
+          "quality_tier",
+          "cost_tier",
+          "latency_tier",
+          "min_plan_tier",
+          "available",
+          "provider_configured"
+        ],
+        "title": "ModelRegistryOut",
+        "type": "object"
+      },
+      "NodePosition": {
+        "properties": {
+          "x": {
+            "default": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "default": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "title": "NodePosition",
+        "type": "object"
+      },
+      "PackCheckoutIn": {
+        "additionalProperties": false,
+        "properties": {
+          "pack_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Pack Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack_id"
+        ],
+        "title": "PackCheckoutIn",
+        "type": "object"
+      },
+      "PaymentVerifyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "gateway_order_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Gateway Order Id",
+            "type": "string"
+          },
+          "gateway_payment_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Gateway Payment Id",
+            "type": "string"
+          },
+          "gateway_signature": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Gateway Signature",
+            "type": "string"
+          },
+          "payment_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "simulate_failure": {
+            "default": false,
+            "title": "Simulate Failure",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "payment_id",
+          "gateway_order_id",
+          "gateway_payment_id",
+          "gateway_signature"
+        ],
+        "title": "PaymentVerifyIn",
+        "type": "object"
+      },
       "Preference": {
         "enum": [
           "quality",
@@ -549,6 +1151,100 @@
           "goal"
         ],
         "title": "Preview",
+        "type": "object"
+      },
+      "ProviderConfigUpsertIn": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "custom_models": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CustomModelIn"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Models"
+          },
+          "is_enabled": {
+            "default": true,
+            "title": "Is Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "ProviderConfigUpsertIn",
+        "type": "object"
+      },
+      "ProviderValidateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "test_model_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Model Id"
+          }
+        },
+        "title": "ProviderValidateIn",
         "type": "object"
       },
       "RoutingOptions": {
@@ -783,6 +1479,181 @@
         "title": "RunSummary",
         "type": "object"
       },
+      "RuntimeStatusOut": {
+        "properties": {
+          "app_env": {
+            "title": "App Env",
+            "type": "string"
+          },
+          "payment_gateway_configured": {
+            "title": "Payment Gateway Configured",
+            "type": "boolean"
+          },
+          "payment_mode": {
+            "title": "Payment Mode",
+            "type": "string"
+          },
+          "provider_mode": {
+            "title": "Provider Mode",
+            "type": "string"
+          },
+          "providers": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Providers",
+            "type": "object"
+          },
+          "workflow_limits": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Workflow Limits",
+            "type": "object"
+          }
+        },
+        "required": [
+          "app_env",
+          "provider_mode",
+          "payment_mode",
+          "providers",
+          "workflow_limits",
+          "payment_gateway_configured"
+        ],
+        "title": "RuntimeStatusOut",
+        "type": "object"
+      },
+      "SaveTemplateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "Custom",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "complexity": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Complexity",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "expected_output": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Expected Output",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "use_case": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Use Case",
+            "type": "string"
+          }
+        },
+        "title": "SaveTemplateIn",
+        "type": "object"
+      },
+      "SubscriptionCheckoutIn": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Plan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id"
+        ],
+        "title": "SubscriptionCheckoutIn",
+        "type": "object"
+      },
+      "SubscriptionPlanOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "limits": {
+            "additionalProperties": true,
+            "title": "Limits",
+            "type": "object"
+          },
+          "monthly_credits": {
+            "title": "Monthly Credits",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_inr_paise": {
+            "title": "Price Inr Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "monthly_credits",
+          "price_inr_paise",
+          "features",
+          "limits"
+        ],
+        "title": "SubscriptionPlanOut",
+        "type": "object"
+      },
       "TraceOut": {
         "properties": {
           "capability_id": {
@@ -826,6 +1697,176 @@
         "title": "TraceOut",
         "type": "object"
       },
+      "UsageRecordOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credits_charged": {
+            "title": "Credits Charged",
+            "type": "integer"
+          },
+          "estimated_credits": {
+            "default": 0,
+            "title": "Estimated Credits",
+            "type": "integer"
+          },
+          "estimated_provider_cost_usd": {
+            "default": 0.0,
+            "title": "Estimated Provider Cost Usd",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "is_finalized": {
+            "title": "Is Finalized",
+            "type": "boolean"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_type",
+          "source_id",
+          "provider_key",
+          "model_id",
+          "input_tokens",
+          "output_tokens",
+          "credits_charged",
+          "is_finalized",
+          "created_at"
+        ],
+        "title": "UsageRecordOut",
+        "type": "object"
+      },
+      "UsageRuntimeOut": {
+        "properties": {
+          "payment_mode": {
+            "title": "Payment Mode",
+            "type": "string"
+          },
+          "provider_mode": {
+            "title": "Provider Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_mode",
+          "payment_mode"
+        ],
+        "title": "UsageRuntimeOut",
+        "type": "object"
+      },
+      "UsageSummaryOut": {
+        "properties": {
+          "credits": {
+            "$ref": "#/components/schemas/CreditBalanceOut"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/SubscriptionPlanOut"
+          },
+          "recent_usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRecordOut"
+            },
+            "title": "Recent Usage",
+            "type": "array"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/UsageRuntimeOut"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/UserSubscriptionOut"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageTotalsOut"
+          }
+        },
+        "required": [
+          "plan",
+          "subscription",
+          "credits",
+          "usage",
+          "recent_usage",
+          "runtime"
+        ],
+        "title": "UsageSummaryOut",
+        "type": "object"
+      },
+      "UsageTotalsOut": {
+        "properties": {
+          "total_comparisons": {
+            "title": "Total Comparisons",
+            "type": "integer"
+          },
+          "total_credits_used": {
+            "title": "Total Credits Used",
+            "type": "integer"
+          },
+          "total_input_tokens": {
+            "title": "Total Input Tokens",
+            "type": "integer"
+          },
+          "total_output_tokens": {
+            "title": "Total Output Tokens",
+            "type": "integer"
+          },
+          "total_runs": {
+            "title": "Total Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_runs",
+          "total_comparisons",
+          "total_input_tokens",
+          "total_output_tokens",
+          "total_credits_used"
+        ],
+        "title": "UsageTotalsOut",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "email": {
@@ -842,6 +1883,46 @@
           "email"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "UserSubscriptionOut": {
+        "properties": {
+          "cancel_at_period_end": {
+            "default": false,
+            "title": "Cancel At Period End",
+            "type": "boolean"
+          },
+          "current_period_end": {
+            "format": "date-time",
+            "title": "Current Period End",
+            "type": "string"
+          },
+          "current_period_start": {
+            "format": "date-time",
+            "title": "Current Period Start",
+            "type": "string"
+          },
+          "gateway": {
+            "title": "Gateway",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "gateway",
+          "current_period_start",
+          "current_period_end"
+        ],
+        "title": "UserSubscriptionOut",
         "type": "object"
       },
       "ValidationError": {
@@ -882,6 +1963,331 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationIssue": {
+        "properties": {
+          "level": {
+            "default": "error",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "node_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Key"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ValidationIssue",
+        "type": "object"
+      },
+      "WorkflowCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/WorkflowGraph"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "graph"
+        ],
+        "title": "WorkflowCreateIn",
+        "type": "object"
+      },
+      "WorkflowEdgeSpec": {
+        "additionalProperties": true,
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "edge_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Edge Key",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "source_handle": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Handle"
+          },
+          "source_node_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source Node Key",
+            "type": "string"
+          },
+          "target_handle": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Handle"
+          },
+          "target_node_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Target Node Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edge_key",
+          "source_node_key",
+          "target_node_key"
+        ],
+        "title": "WorkflowEdgeSpec",
+        "type": "object"
+      },
+      "WorkflowExecuteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "input_payload": {
+            "additionalProperties": true,
+            "title": "Input Payload",
+            "type": "object"
+          },
+          "run_async": {
+            "default": true,
+            "title": "Run Async",
+            "type": "boolean"
+          }
+        },
+        "title": "WorkflowExecuteIn",
+        "type": "object"
+      },
+      "WorkflowGraph": {
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowEdgeSpec"
+            },
+            "maxItems": 300,
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowNodeSpec"
+            },
+            "maxItems": 100,
+            "title": "Nodes",
+            "type": "array"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "title": "WorkflowGraph",
+        "type": "object"
+      },
+      "WorkflowNodeSpec": {
+        "additionalProperties": true,
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "input_mapping": {
+            "additionalProperties": true,
+            "title": "Input Mapping",
+            "type": "object"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "node_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Node Key",
+            "type": "string"
+          },
+          "node_type": {
+            "$ref": "#/components/schemas/WorkflowNodeType"
+          },
+          "output_mapping": {
+            "additionalProperties": true,
+            "title": "Output Mapping",
+            "type": "object"
+          },
+          "position": {
+            "$ref": "#/components/schemas/NodePosition"
+          }
+        },
+        "required": [
+          "node_key",
+          "node_type",
+          "name"
+        ],
+        "title": "WorkflowNodeSpec",
+        "type": "object"
+      },
+      "WorkflowNodeType": {
+        "enum": [
+          "input",
+          "ai_agent",
+          "conditional",
+          "router",
+          "human_approval",
+          "tool",
+          "utility",
+          "output"
+        ],
+        "title": "WorkflowNodeType",
+        "type": "string"
+      },
+      "WorkflowRerunIn": {
+        "additionalProperties": false,
+        "properties": {
+          "input_payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Payload"
+          },
+          "run_async": {
+            "default": true,
+            "title": "Run Async",
+            "type": "boolean"
+          }
+        },
+        "title": "WorkflowRerunIn",
+        "type": "object"
+      },
+      "WorkflowUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Description",
+            "type": "string"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/WorkflowGraph"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "graph"
+        ],
+        "title": "WorkflowUpdateIn",
+        "type": "object"
+      },
+      "WorkflowValidationResult": {
+        "properties": {
+          "estimated_credits": {
+            "default": 0,
+            "title": "Estimated Credits",
+            "type": "integer"
+          },
+          "estimated_max_credits": {
+            "default": 0,
+            "title": "Estimated Max Credits",
+            "type": "integer"
+          },
+          "estimated_min_credits": {
+            "default": 0,
+            "title": "Estimated Min Credits",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "title": "WorkflowValidationResult",
         "type": "object"
       }
     },
@@ -1043,6 +2449,279 @@
         ]
       }
     },
+    "/v1/billing/checkout/pack": {
+      "post": {
+        "operationId": "checkout_pack_v1_billing_checkout_pack_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackCheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Checkout Pack V1 Billing Checkout Pack Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Checkout Pack",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
+    "/v1/billing/checkout/subscription": {
+      "post": {
+        "operationId": "checkout_subscription_v1_billing_checkout_subscription_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionCheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Checkout Subscription V1 Billing Checkout Subscription Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Checkout Subscription",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
+    "/v1/billing/dashboard": {
+      "get": {
+        "operationId": "billing_dashboard_v1_billing_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Billing Dashboard V1 Billing Dashboard Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Billing Dashboard",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
+    "/v1/billing/estimate/chat": {
+      "post": {
+        "operationId": "estimate_chat_cost_v1_billing_estimate_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatEstimateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Estimate Chat Cost V1 Billing Estimate Chat Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Estimate Chat Cost",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
+    "/v1/billing/payments/verify": {
+      "post": {
+        "operationId": "verify_payment_v1_billing_payments_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Verify Payment V1 Billing Payments Verify Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Verify Payment",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
+    "/v1/billing/subscription/cancel": {
+      "post": {
+        "operationId": "cancel_subscription_v1_billing_subscription_cancel_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cancel Subscription V1 Billing Subscription Cancel Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Cancel Subscription",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
+    "/v1/billing/webhooks/razorpay": {
+      "post": {
+        "operationId": "razorpay_webhook_v1_billing_webhooks_razorpay_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Razorpay Webhook V1 Billing Webhooks Razorpay Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Razorpay Webhook",
+        "tags": [
+          "Subscriptions & Billing"
+        ]
+      }
+    },
     "/v1/capabilities": {
       "get": {
         "operationId": "list_capabilities_v1_capabilities_get",
@@ -1063,6 +2742,550 @@
           }
         },
         "summary": "List Capabilities"
+      }
+    },
+    "/v1/chat/sessions": {
+      "get": {
+        "operationId": "list_chat_sessions_v1_chat_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSessionSummaryOut"
+                  },
+                  "title": "Response List Chat Sessions V1 Chat Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Chat Sessions",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      },
+      "post": {
+        "operationId": "create_chat_session_v1_chat_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Create Chat Session",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      }
+    },
+    "/v1/chat/sessions/{session_id}": {
+      "delete": {
+        "operationId": "delete_chat_session_v1_chat_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Delete Chat Session",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      },
+      "get": {
+        "operationId": "get_chat_session_v1_chat_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Chat Session",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      },
+      "patch": {
+        "operationId": "update_chat_session_v1_chat_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSessionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Update Chat Session",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      }
+    },
+    "/v1/chat/sessions/{session_id}/messages": {
+      "post": {
+        "operationId": "send_chat_message_v1_chat_sessions__session_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTurnOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Send Chat Message",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      }
+    },
+    "/v1/chat/sessions/{session_id}/messages/stream": {
+      "post": {
+        "operationId": "stream_chat_message_v1_chat_sessions__session_id__messages_stream_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Stream Chat Message",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      }
+    },
+    "/v1/history": {
+      "get": {
+        "operationId": "unified_history_v1_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_name",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Workflow Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Model",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Unified History V1 History Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Unified History",
+        "tags": [
+          "Execution History"
+        ]
+      }
+    },
+    "/v1/history/chat-executions/{message_id}": {
+      "get": {
+        "operationId": "get_chat_execution_detail_v1_history_chat_executions__message_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Chat Execution Detail V1 History Chat Executions  Message Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Chat Execution Detail",
+        "tags": [
+          "Execution History"
+        ]
       }
     },
     "/v1/labs": {
@@ -1406,6 +3629,302 @@
         ]
       }
     },
+    "/v1/models": {
+      "get": {
+        "operationId": "list_models_v1_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelRegistryOut"
+                  },
+                  "title": "Response List Models V1 Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Models",
+        "tags": [
+          "Chat & Model Registry"
+        ]
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "operationId": "get_plans_v1_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubscriptionPlanOut"
+                  },
+                  "title": "Response Get Plans V1 Plans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Plans",
+        "tags": [
+          "Workspace Foundation"
+        ]
+      }
+    },
+    "/v1/providers/configs": {
+      "get": {
+        "operationId": "list_provider_configs_v1_providers_configs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Provider Configs V1 Providers Configs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Provider Configs",
+        "tags": [
+          "Providers & BYOK"
+        ]
+      }
+    },
+    "/v1/providers/configs/{provider_key}": {
+      "delete": {
+        "operationId": "delete_provider_config_v1_providers_configs__provider_key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "title": "Provider Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Delete Provider Config",
+        "tags": [
+          "Providers & BYOK"
+        ]
+      },
+      "put": {
+        "operationId": "upsert_provider_config_v1_providers_configs__provider_key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "title": "Provider Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderConfigUpsertIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Upsert Provider Config V1 Providers Configs  Provider Key  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Upsert Provider Config",
+        "tags": [
+          "Providers & BYOK"
+        ]
+      }
+    },
+    "/v1/providers/configs/{provider_key}/validate": {
+      "post": {
+        "operationId": "validate_provider_config_v1_providers_configs__provider_key__validate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_key",
+            "required": true,
+            "schema": {
+              "title": "Provider Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderValidateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Validate Provider Config V1 Providers Configs  Provider Key  Validate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Validate Provider Config",
+        "tags": [
+          "Providers & BYOK"
+        ]
+      }
+    },
+    "/v1/providers/ollama/models": {
+      "get": {
+        "operationId": "discover_ollama_models_v1_providers_ollama_models_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "base_url",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base Url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discover Ollama Models V1 Providers Ollama Models Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Discover Ollama Models",
+        "tags": [
+          "Providers & BYOK"
+        ]
+      }
+    },
     "/v1/routing/catalog": {
       "get": {
         "operationId": "catalog_v1_routing_catalog_get",
@@ -1713,6 +4232,974 @@
           }
         ],
         "summary": "Get Run"
+      }
+    },
+    "/v1/runtime/status": {
+      "get": {
+        "operationId": "runtime_status_v1_runtime_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Runtime Status",
+        "tags": [
+          "Workspace Foundation"
+        ]
+      }
+    },
+    "/v1/usage/summary": {
+      "get": {
+        "operationId": "usage_summary_v1_usage_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Usage Summary",
+        "tags": [
+          "Workspace Foundation"
+        ]
+      }
+    },
+    "/v1/workflow-executions/{execution_id}": {
+      "get": {
+        "operationId": "get_execution_v1_workflow_executions__execution_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Execution V1 Workflow Executions  Execution Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Execution",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflow-executions/{execution_id}/approve": {
+      "post": {
+        "operationId": "approve_execution_v1_workflow_executions__execution_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Approve Execution V1 Workflow Executions  Execution Id  Approve Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Approve Execution",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflow-executions/{execution_id}/cancel": {
+      "post": {
+        "operationId": "cancel_execution_v1_workflow_executions__execution_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cancel Execution V1 Workflow Executions  Execution Id  Cancel Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Cancel Execution",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflow-executions/{execution_id}/events": {
+      "get": {
+        "operationId": "stream_execution_events_v1_workflow_executions__execution_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Stream Execution Events",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflow-executions/{execution_id}/rerun": {
+      "post": {
+        "operationId": "rerun_execution_v1_workflow_executions__execution_id__rerun_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRerunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Rerun Execution V1 Workflow Executions  Execution Id  Rerun Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Rerun Execution",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows": {
+      "get": {
+        "operationId": "list_workflows_v1_workflows_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Workflows V1 Workflows Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Workflows",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      },
+      "post": {
+        "operationId": "create_workflow_v1_workflows_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Create Workflow V1 Workflows Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Create Workflow",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/templates": {
+      "get": {
+        "operationId": "list_templates_v1_workflows_templates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Templates V1 Workflows Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Templates",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/templates/{slug}": {
+      "get": {
+        "operationId": "get_template_v1_workflows_templates__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Template V1 Workflows Templates  Slug  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Template",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/templates/{slug}/import": {
+      "post": {
+        "operationId": "import_template_v1_workflows_templates__slug__import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Template V1 Workflows Templates  Slug  Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Import Template",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/validate": {
+      "post": {
+        "operationId": "validate_draft_v1_workflows_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowGraph"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowValidationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Validate Draft",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/{workflow_id}": {
+      "delete": {
+        "operationId": "delete_workflow_v1_workflows__workflow_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Delete Workflow",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      },
+      "get": {
+        "operationId": "get_workflow_v1_workflows__workflow_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Workflow V1 Workflows  Workflow Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Workflow",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      },
+      "put": {
+        "operationId": "update_workflow_v1_workflows__workflow_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Update Workflow V1 Workflows  Workflow Id  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Update Workflow",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/{workflow_id}/duplicate": {
+      "post": {
+        "operationId": "duplicate_workflow_v1_workflows__workflow_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Duplicate Workflow V1 Workflows  Workflow Id  Duplicate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Duplicate Workflow",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/{workflow_id}/execute": {
+      "post": {
+        "operationId": "execute_workflow_v1_workflows__workflow_id__execute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowExecuteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Execute Workflow V1 Workflows  Workflow Id  Execute Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Execute Workflow",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/{workflow_id}/executions": {
+      "get": {
+        "operationId": "list_workflow_executions_v1_workflows__workflow_id__executions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Workflow Executions V1 Workflows  Workflow Id  Executions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Workflow Executions",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
+      }
+    },
+    "/v1/workflows/{workflow_id}/save-template": {
+      "post": {
+        "operationId": "save_workflow_as_template_v1_workflows__workflow_id__save_template_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save Workflow As Template V1 Workflows  Workflow Id  Save Template Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Save Workflow As Template",
+        "tags": [
+          "Workflows & Execution Engine"
+        ]
       }
     }
   }

@@ -1,37 +1,23 @@
 ---
-title: "Understand results & traces"
-description: "Read the answer, demo indicator and selection details."
+title: "Understand results and history"
+description: "Inspect Chat responses, workflow executions, single runs, and comparisons."
 ---
 
-A completed submission contains a run ID, status, answer text, an optional error, and an optional trace. The interface shows the answer and lets you expand **Execution details**.
+In Chat Mode, expand an assistant response's trace to see the routing strategy, selected models, steps, and any recorded fallback. Multi-step requests can pass the output of one step into the next. Review the saved response alongside the trace, especially after a partial result or a stream interruption.
 
-## The answer and demo indicator
+## Reopen work in History
 
-A successful live run contains the provider’s answer. **Demo response** means the mock adapter was used, because the instance is running with `PROVIDER_MODE=mock`. Mock output demonstrates routing and includes your submitted goal; it does not accomplish that goal using a live model.
+Use **History** to find conversations, individual Chat responses, workflow executions, single runs, and Labs comparisons. Use the available type, status, model, search, and date filters to narrow results. Open a record to see the details relevant to that execution type.
 
-Copying an answer copies its text, not the entire trace.
-
-## What the trace tells you
-
-| Detail | Meaning |
+| Record | What to inspect |
 | --- | --- |
-| Capability | The registered capability selected for this goal |
-| Why | The task category, preference, and metadata behind the selection |
-| Provider | The adapter that actually executed, including `mock` in demo mode |
-| Latency | Execution time in milliseconds; not total browser-to-browser waiting time |
-| Cost tier | Relative configured tier, from 1 to 3; not an invoice or measured cost |
-| Fallback used | Whether another capability was tried; currently always false |
+| Chat response | Answer, route, steps, available usage, and fallback details. |
+| Workflow execution | Executed graph version, node results and logs, approval state, and outputs. |
+| Single run | Submitted goal, answer or failure, selected capability, and available attempt metadata. Older records can have fewer details. |
+| Labs comparison | Each candidate and repetition, including failures, usage, and recorded assessments. |
 
-The API also includes the capability ID. When execution begins, latency excludes the routing and database-save stages. A quick mock response can report 0 ms.
+## Interpret estimates and demo output
 
-## Failed runs
+Mock output lets you explore the workspace with demo responses. Live outputs can still contain mistakes. Routing scores reflect the policy's ranking inputs, and reported usage may be missing. Check the result against the supplied evidence and keep unknown usage distinct from zero usage.
 
-A run can complete with `status: failed`. A provider timeout, an unavailable catalog, or a configuration issue may cause this. If capability selection never completed, there may be no trace.
-
-A transport error is different: the API might be unreachable, reject the input, or be unable to save the run. The [API error guide](/developers/errors/) explains the difference for integrations.
-
-## History and verification
-
-Open **Task history** to reopen an owned result without another model call. **Execution details** shows requested/reported model identity and known token counts. Older records show missing metadata rather than invented values. If an execution was interrupted, check its saved status before creating another request.
-
-The trace shows how the system executed the task. Verify the answer independently. Catalog-aware API settings can enable bounded fallback after definitive failures.
+If execution fails, review the saved state before trying again. A connection error can occur after the server has accepted work.

@@ -12,7 +12,7 @@ The [application context](../AI_Mohalla_Application_Context.md) remains the prod
 ## Contributor reading path
 
 1. [Developer context and onboarding](project-context.md): product intent, current state, important decisions, first-run path and development cautions.
-2. [Root README](../README.md): setup, configuration, tests and troubleshooting.
+2. [Root README](../README.md) for local setup and checks, and [runtime configuration](runtime.md) for migrations, providers, payments, and deployments.
 3. [Architecture](architecture.md): module boundaries, request flow, routing and persistence.
 4. [Glossary](glossary.md): consistent product/code names and the distinction between contributors and API consumers.
 5. [UI design](ui-design.md): branding, readability and interaction conventions.
@@ -34,8 +34,8 @@ The product documentation website is implemented under `apps/docs` using Astro S
 
 Public navigation should serve both audiences:
 
-- **Regular users:** introduction, first goal, preferences, understanding results and traces, examples, troubleshooting and current limitations.
-- **Platform developers:** API quickstart, request/response examples, capability discovery, run/error semantics, configuration for local integration and an API reference generated from `/openapi.json`.
+- **Regular users:** onboarding, Chat, Workflows, Labs, providers, billing, history, and troubleshooting.
+- **Platform developers:** API quickstart, capability discovery, streaming, workflow execution, history, Labs, error handling, and the generated OpenAPI reference.
 
 Do not present contributor setup as mandatory for every regular user, or expose internal architecture notes as the public help site. Until a hosted product is available, explain which examples need a local running instance. Document authentication and API keys as available only when implemented.
 

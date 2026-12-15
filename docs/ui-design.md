@@ -37,32 +37,16 @@ Preference buttons have a distinct selected state and are at least 44px tall on 
 
 Build the frontend, then check desktop, tablet and narrow mobile layouts for overflow, clipped labels and cramped controls. Exercise starter prompts, all preference states, loading/errors, copy and trace expansion. A successful build alone does not verify those interactions.
 
+## Workspace navigation and execution states
 
-## Integrated workspace v0.1
+The public composer passes the draft to Chat Mode. The workspace sidebar links Chat, Developer Mode, Templates, History, Experiment Labs, Usage & Billing, and Settings. Keep the mobile drawer keyboard-operable with Escape dismissal and focus restoration.
 
-The public homepage hands task drafts to `/app`. Workspace navigation and the Open workspace action accept an empty draft; only task execution requires text. Authenticated navigation contains New task, Task history and Experiment Labs, with account/appearance controls in a common header. A desktop sidebar becomes a modal drawer below 760px; Escape dismisses it and returns focus. The app uses semantic color tokens, the supplied logo assets and the local Inter font.
-
-| Screen | Main content and states |
+| Screen | Interaction to preserve |
 | --- | --- |
-| `/app` | Goal composer, priority controls, starters; draft, submitting, validation/connection error, ambiguous-response status check |
-| `/app/history` | Paginated owned task cards; loading, empty, error/reload, populated |
-| `/app/tasks/[id]` | Stored goal/answer, copy, details, explicit comparison draft; running, success, failed/unknown, legacy missing metadata, not found |
-| `/app/labs` | Paginated comparisons; empty/new comparison, loading, error, saved results |
-| `/app/labs/new` | Task → candidates → review; explicit counts/limits, mock/live notice, unsupported/unavailable configuration error |
-| `/app/labs/[id]` | Call counts and per-output status; queued, running, partial, succeeded, failed, cancelled, interrupted; assessment/check history and export |
+| Chat | Keep a compact composer and conversation list. Show a pending prompt, real stream progress, the saved assistant response and its trace. Restore editable input after a submission error. |
+| Developer Mode | Keep graph, library, and inspector accessible. Provide mobile pane controls and visible validation, status, and approval feedback. |
+| History | Preserve distinct record types and their matching inspection pages. |
+| Saved single run | Keep original request, output, detail, and comparison or refinement interactions scoped to the record and account. |
+| Labs | Use side-by-side results where they fit and keyboard-operable candidate tabs on narrower screens. Preserve each repetition, partial results, and unknown usage. |
 
-Shared UI primitives are heading, status badge, notice, output/copy controls, metadata details, history cards and assessments. Outputs are rendered as text, never injected HTML. Different execution/evaluation states must remain distinct. Full outputs are side by side above 1100px; below that, keyboard-operable candidate tabs prevent squeezed columns. Repetitions remain individually inspectable.
-
-The task interface never asks for models. Labs deliberately does, previews the effective user prompt, and discloses adapter-level system/sampling differences. Duplicate comparison and Compare this task create drafts, not executions. Auth redirects preserve only validated internal `/app` destinations. Drafts use session storage; ownership changes/sign-out clear account-related draft state. Theme preference is independent.
-
-Acceptance checks include 390px mobile overflow, drawer Escape/focus, candidate tabs, long output wrapping, dark/light appearance, saved-task reopening, explicit mock labels and preserved partial results. Remaining independent-user testing is tracked in Plan 02.
-
-## Compact workspace and navigation
-
-The workspace has a small heading, an auto-growing composer, four lightweight prompt shortcuts and up to three recent owned tasks. Use 16px input/output text, 14–15px controls/body support and 13px metadata; avoid decorative microcopy, large introductory artwork and stacked action panels. Mobile uses two columns of prompt shortcuts and compact chrome with 44px touch targets. Desktop Enter submits, Shift + Enter inserts a newline, and IME composition does not submit. Coarse-pointer devices retain Enter for new lines; the Send task icon submits.
-
-Task submission immediately shows the submitted goal and an honest waiting indicator. Internal navigation uses Next.js client routing. A bounded, account-shell-scoped in-memory cache hands the POST result to the saved task page, avoiding a document reload and redundant fetch. Reopening an uncached saved task still checks the API; running tasks poll their saved status. The cache is cleared when the workspace shell unmounts, and is not browser-persisted.
-
-Saved results offer copy and expandable Execution details. The inline refinement composer sends a new run with explicitly bounded prior goal/answer context; its instruction draft is scoped to the parent task, preserved through sign-in and cleared on owner changes/sign-out. There is no automatic conversation memory. Long submitted goals collapse behind View full request. UI-generated refinement envelopes show the latest instruction and expose their complete submitted text under Included context; history uses the same presentation. Failed runs retain edit-and-retry. Labs keeps explicit candidate selection separate.
-
-Use 180–220ms opacity/4px entrance transitions, a small waiting-dot animation and subtle focus feedback. Motion runs only when reduced motion is not requested. Never fabricate tool steps or stream a completed response character by character.
+Draft actions should remain distinct from execution. Importing a template or duplicating a comparison should give the user a chance to review the result before running it. Preserve account scoping for saved records and tab-local draft state. For responsive review, include the workspace drawer, Chat composer, graph inspector, Labs tabs, long outputs, and explicit mock labels.

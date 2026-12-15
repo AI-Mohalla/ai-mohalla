@@ -17,8 +17,8 @@ This plan incorporates the refactor proposal into the existing stack. Keep provi
 | Providers, P1 | Extend `providers/base.py`, `openai_compatible.py`, `anthropic.py`, `mock.py`, and `factory.py`; preserve async calls, delivery state, reported identity and unknown usage. Anthropic exists with offline tests; live validation is still pending. |
 | Catalog, P2 | Extend `domain/registry.py` and `registry/catalog.py`; immutable digest-validated snapshots already exist. Add sourced facts and versioned measurement evidence without creating a competing registry. |
 | Routing, P3 | Preserve `orchestration/select.py` as the `tier-routing-v1` baseline; evolve behind a policy boundary. Existing domain decisions already contain eligibility, ranks and weighted components. |
-| Execution, P1/P3 | Extend shared `orchestration/execution.py` and `ExecutionRow`; preserve admission, owner isolation, cancellation and unknown outcomes. The current unique run-to-execution relationship needs an explicit migration design before multiple attempts. |
-| Screens, P4 | Extend existing Tasks, History and worker-backed Labs. Defer BYOK and extra catalog/report screens until the core experiment works. |
+| Execution, P1/P3 | Extend shared `orchestration/execution.py` and `ExecutionRow`; preserve admission, owner isolation, cancellation and unknown outcomes. Migration `0012` adds child attempt records under the admitted execution. |
+| Screens, P4 | Extend existing Tasks, History and worker-backed Labs. BYOK exists independently in Settings for Chat and workflows. Research reporting remains part of this plan. |
 | Evaluation, P5/P6 | New offline harness using existing adapter/execution foundations. Start with extraction, numeric and classification graders. No model-generated code execution in the initial milestone. |
 | Documentation | Contributor plans here; public behavior and API guidance in `apps/docs`. Update both when behavior changes. |
 
@@ -46,4 +46,4 @@ This plan incorporates the refactor proposal into the existing stack. Keep provi
 
 ## Current runtime and validation
 
-Migration `0005` adds account routing settings, distinct execution attempts and provider quota counters. Catalog-aware executions save `routing-record-v2` with the routing context, catalog facts and attempted configurations. Fallback requires more than one allowed attempt and a definitive configuration or rate-limit failure. Unknown delivery ends the run. Verify the current checkout using the root README. Postgres concurrency, live providers and the held-out study remain outstanding.
+Migration `0011` adds provider quota counters. Migration `0012` adds account routing settings and distinct execution attempt records. Catalog-aware executions save `routing-record-v2` with the routing context, catalog facts and attempted configurations. Fallback requires more than one allowed attempt and a definitive configuration or rate-limit failure. Unknown delivery ends the run. Verify the current checkout using the root README. Postgres concurrency, live providers and the held-out study remain outstanding.

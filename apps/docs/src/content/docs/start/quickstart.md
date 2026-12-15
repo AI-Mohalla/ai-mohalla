@@ -1,71 +1,14 @@
 ---
 title: "Get started"
-description: "Open a running instance or launch a safe local preview."
+description: "Sign in, open Chat Mode, and submit a goal."
 ---
 
-## Have access to a running instance?
+Open the application URL supplied by your instance operator. On a local installation, the default is `http://localhost:3000`. For self-hosted development, follow the repository README to start the API and web app. The documentation site runs independently.
 
-Open the address given to you by the person running Mohalla, then follow [your first goal](/using/your-first-goal/). You do not need the repository or provider credentials to use an already-running interface.
+1. Choose **Sign up** or **Sign in**. Use an email address and a password of 12–128 characters. Signup signs you in immediately.
+2. Open **Chat** in the workspace, or use the composer on the homepage to bring a draft into Chat.
+3. Enter a text goal and choose a [priority](/using/preferences/). Try “Summarize these meeting notes in five bullets, then list decisions and open questions” followed by the notes.
+4. Send the message. When the response finishes, expand its [execution trace](/using/results-and-traces/) to inspect the route and result.
+5. Continue in the conversation, or start a new chat for an unrelated task.
 
-## Run the local preview
-
-These steps are for someone setting up an instance. You need the AI Mohalla repository, Python 3.12 or later, uv, Node.js compatible with the web app, and pnpm. The docs website is independent and does not need to run alongside the product.
-
-Start with SQLite and the mock provider. This keeps the first run independent of hosted services and paid model calls.
-
-### 1. Start the API
-
-From the repository root, in one terminal:
-
-```bash
-cd apps/api
-uv sync --locked --group dev
-export APP_ENV=development
-export PROVIDER_MODE=mock
-export DATABASE_URL=sqlite+pysqlite:///./mohalla.db
-export OPENAI_API_KEY=""
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Wait for `Application startup complete`. Check [API health](http://127.0.0.1:8000/health); the expected response is `{"status":"ok"}`.
-
-:::caution[Use a fresh local database for this walkthrough]
-Apply the migration before the first API startup. If tables already exist without an Alembic revision, review that database before running the initial migration. Do not delete an existing database just to bypass a migration error.
-:::
-
-### 2. Start the interface
-
-In a second terminal, also starting from the repository root:
-
-```bash
-cd apps/web
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Open [the local interface](http://localhost:3000). Keep both terminals running.
-
-### 3. Try your first goal
-
-Ask: **“Explain AI orchestration using an everyday analogy.”** Select **Cost** and submit. Then try **Quality** and compare the capability in the run details.
-
-In mock mode, you receive a labeled demo response rather than an AI-generated answer. This verifies the form and selection loop. Follow [your first goal](/using/your-first-goal/) for the rest of the experience.
-
-## Connect a real model later
-
-The instance operator must set `PROVIDER_MODE=live` and configure `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `MOHALLA_FAST_MODEL`, and `MOHALLA_STRONG_MODEL` on the backend. A key alone does not enable live calls. Live mode refuses missing credentials instead of substituting demo output. Real calls may incur provider charges. Keep provider keys out of browser code and request examples.
-
-Existing capability rows do not change automatically when model settings change. [Troubleshooting](/help/troubleshooting/) explains this and common startup errors.
-
-
-## Start the Labs worker
-
-For saved comparisons, start a third terminal with the same backend environment and database:
-
-```bash
-cd apps/api
-uv run python -m app.worker
-```
-
-Then open **Experiment Labs** in the workspace. See [the Labs guide](/using/experiment-labs/) for configuration, cancellation, assessments and exports.
+The standard local setup uses mock inference and sandbox checkout. If your instance supports live inference, [Settings](/using/providers-and-billing/) shows connected providers and server status. To try Labs on a local instance, start the dedicated Labs worker from the repository setup instructions.

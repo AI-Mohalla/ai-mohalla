@@ -30,5 +30,5 @@ Review and test generated code before using it. Mohalla does not execute or vali
 Add **context**, **audience**, **constraints**, and **output format**. For example: “Explain this for a first-year student, in under 200 words, with one example.”
 
 :::note[Mock mode]
-Demo responses do not perform these tasks. Connect a live model through the instance operator to evaluate actual answer quality.
+Demo responses do not perform these tasks. Use an instance with live inference or [connect a provider in Settings](/using/providers-and-billing/) to try these tasks with a live model.
 :::

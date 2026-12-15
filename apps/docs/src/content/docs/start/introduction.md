@@ -1,31 +1,17 @@
 ---
 title: "Meet AI Mohalla"
-description: "Understand the goal-first experience and what is available today."
+description: "Choose between routed chat, visual workflows, and saved model comparisons."
 ---
 
-AI Mohalla brings different AI capabilities behind one goal-first experience. Tell it what you want to accomplish and what matters most. Mohalla chooses a suitable capability and returns an answer with an explanation of what ran.
+AI Mohalla is a workspace for completing text-based AI tasks. Describe the outcome in Chat Mode and choose a priority. Mohalla classifies the request, selects eligible models, and saves the result with execution details.
 
-You do not need to choose a model to use the interface.
+| Workspace | Use it when |
+| --- | --- |
+| [Chat Mode](/using/your-first-goal/) | You want an answer or a conversation and want Mohalla to choose the models. |
+| [Developer Mode and Templates](/using/workflows/) | You want to define explicit steps, branch on results, or pause for approval. |
+| [Experiment Labs](/using/experiment-labs/) | You want to compare specific configurations on the same text task. |
+| [History](/using/results-and-traces/) | You want to reopen a conversation, inspect an execution, or see what happened after a connection error. |
+| [Settings](/using/providers-and-billing/) | You want to connect a provider or inspect the instance's runtime settings. |
+| [Usage & Billing](/using/providers-and-billing/#usage-and-billing) | You want to review plan limits, credits, usage, or checkout. |
 
-## Two ways to use Mohalla
-
-- **Use the interface.** Describe a goal, select a preference, and read the result. Start with [your first goal](/using/your-first-goal/).
-- **Build with the API.** Submit goals from your application and handle results and traces. Start with the [API quickstart](/developers/quickstart/).
-
-## What is available today?
-
-The current preview handles text goals with one selected capability per run. It includes four preferences, two seeded capabilities, mock or OpenAI-compatible execution, and an explanatory trace.
-
-:::note[Development preview]
-Email/password signup is available at `/signup` on your Mohalla instance. No hosted product address is configured in this project. Use an instance provided by its operator, or [run the local preview](/start/quickstart/). The documentation site itself does not run model requests.
-:::
-
-## A few useful terms
-
-**Goal** is the outcome you request. **Preference** tells Mohalla what to prioritize. A **capability** is a registered way to handle a task. A **run** is one submission; its **trace** explains the selection and execution.
-
-A capability is not necessarily a separate provider. The current Fast and Strong entries use the same adapter family with different metadata and configurable models.
-
-## What comes later?
-
-The product vision includes agents, tools, multi-step workflows, evaluation, and fallback. These are not active features of this preview. See [current limitations](/help/current-limitations/) before relying on a particular behavior.
+Applications can also call the [HTTP API](/developers/quickstart/) for single runs, chat, workflows, and comparisons. The [current limitations](/help/current-limitations/) describe the boundaries of this release.

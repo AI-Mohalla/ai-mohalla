@@ -3,7 +3,7 @@ title: "Experiment Labs"
 description: "Compare explicit configurations, inspect saved outputs, and record assessments."
 ---
 
-Open **Experiment Labs → New comparison** in the signed-in workspace. Tasks use automatic routing; Labs deliberately uses your selected configurations without substitution or fallback.
+Open **Experiment Labs → New comparison** in the signed-in workspace. Labs uses the configurations you select and saves each candidate result, including failures.
 
 ## Configure and review
 

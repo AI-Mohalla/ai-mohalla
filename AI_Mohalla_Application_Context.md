@@ -1,5 +1,7 @@
 # AI Mohalla --- Application Context
 
+This document defines the product vision and preserves the original design context. See the [current scope and roadmap](docs/roadmap.md) for implemented features and remaining work, and the [architecture guide](docs/architecture.md) for the implementation.
+
 ## 1. Document Purpose
 
 This document defines the **application idea and product context** for

@@ -59,6 +59,74 @@ Request body: [Credentials](#credentials) (`application/json`; required).
 | `201` | Successful Response | [UserOut](#userout) |
 | `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
 
+### POST /v1/billing/checkout/pack
+
+Checkout Pack
+
+Request body: [PackCheckoutIn](#packcheckoutin) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/billing/checkout/subscription
+
+Checkout Subscription
+
+Request body: [SubscriptionCheckoutIn](#subscriptioncheckoutin) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/billing/dashboard
+
+Billing Dashboard
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+
+### POST /v1/billing/estimate/chat
+
+Estimate Chat Cost
+
+Request body: [ChatEstimateIn](#chatestimatein) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/billing/payments/verify
+
+Verify Payment
+
+Request body: [PaymentVerifyIn](#paymentverifyin) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/billing/subscription/cancel
+
+Cancel Subscription
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+
+### POST /v1/billing/webhooks/razorpay
+
+Razorpay Webhook
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+
 ### GET /v1/capabilities
 
 List Capabilities
@@ -66,6 +134,135 @@ List Capabilities
 | HTTP status | Description | Response body |
 | --- | --- | --- |
 | `200` | Successful Response | array of [CapabilityOut](#capabilityout) |
+
+### GET /v1/chat/sessions
+
+List Chat Sessions
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `limit` | query | No | integer | Minimum: 1; Maximum: 100; Default: `30` |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | array of [ChatSessionSummaryOut](#chatsessionsummaryout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/chat/sessions
+
+Create Chat Session
+
+Request body: [ChatSessionCreate](#chatsessioncreate) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | [ChatSessionDetailOut](#chatsessiondetailout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### DELETE /v1/chat/sessions/{session_id}
+
+Delete Chat Session
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `session_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `204` | Successful Response | — |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/chat/sessions/{session_id}
+
+Get Chat Session
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `session_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ChatSessionDetailOut](#chatsessiondetailout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### PATCH /v1/chat/sessions/{session_id}
+
+Update Chat Session
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `session_id` | path | Yes | string | — |
+
+Request body: [ChatSessionUpdate](#chatsessionupdate) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ChatSessionSummaryOut](#chatsessionsummaryout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/chat/sessions/{session_id}/messages
+
+Send Chat Message
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `session_id` | path | Yes | string | — |
+
+Request body: [ChatMessageCreate](#chatmessagecreate) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [ChatTurnOut](#chatturnout) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/chat/sessions/{session_id}/messages/stream
+
+Stream Chat Message
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `session_id` | path | Yes | string | — |
+
+Request body: [ChatMessageCreate](#chatmessagecreate) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/history
+
+Unified History
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `kind` | query | No | string | Default: `"all"` |
+| `status` | query | No | string | Default: `"all"` |
+| `q` | query | No | string | Default: `""` |
+| `workflow_name` | query | No | string | Default: `""` |
+| `model` | query | No | string | Default: `""` |
+| `date_from` | query | No | string or null | — |
+| `date_to` | query | No | string or null | — |
+| `limit` | query | No | integer | Minimum: 1; Maximum: 100; Default: `20` |
+| `offset` | query | No | integer | Minimum: 0; Default: `0` |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/history/chat-executions/{message_id}
+
+Get Chat Execution Detail
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `message_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
 
 ### GET /v1/labs
 
@@ -149,6 +346,86 @@ Export
 | Parameter | Location | Required | Type | Details |
 | --- | --- | --- | --- | --- |
 | `identifier` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/models
+
+List Models
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | array of [ModelRegistryOut](#modelregistryout) |
+
+### GET /v1/plans
+
+Get Plans
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | array of [SubscriptionPlanOut](#subscriptionplanout) |
+
+### GET /v1/providers/configs
+
+List Provider Configs
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+
+### DELETE /v1/providers/configs/{provider_key}
+
+Delete Provider Config
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `provider_key` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `204` | Successful Response | — |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### PUT /v1/providers/configs/{provider_key}
+
+Upsert Provider Config
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `provider_key` | path | Yes | string | — |
+
+Request body: [ProviderConfigUpsertIn](#providerconfigupsertin) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/providers/configs/{provider_key}/validate
+
+Validate Provider Config
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `provider_key` | path | Yes | string | — |
+
+Request body: [ProviderValidateIn](#providervalidatein) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/providers/ollama/models
+
+Discover Ollama Models
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `base_url` | query | No | string or null | — |
 
 | HTTP status | Description | Response body |
 | --- | --- | --- |
@@ -240,7 +517,267 @@ Get Run
 | `200` | Successful Response | [RunOut](#runout) |
 | `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
 
+### GET /v1/runtime/status
+
+Runtime Status
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [RuntimeStatusOut](#runtimestatusout) |
+
+### GET /v1/usage/summary
+
+Usage Summary
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [UsageSummaryOut](#usagesummaryout) |
+
+### GET /v1/workflow-executions/{execution_id}
+
+Get Execution
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `execution_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflow-executions/{execution_id}/approve
+
+Approve Execution
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `execution_id` | path | Yes | string | — |
+
+Request body: [ApprovalDecisionIn](#approvaldecisionin) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflow-executions/{execution_id}/cancel
+
+Cancel Execution
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `execution_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/workflow-executions/{execution_id}/events
+
+Stream Execution Events
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `execution_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflow-executions/{execution_id}/rerun
+
+Rerun Execution
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `execution_id` | path | Yes | string | — |
+
+Request body: [WorkflowRerunIn](#workflowrerunin) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `202` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/workflows
+
+List Workflows
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | array of object |
+
+### POST /v1/workflows
+
+Create Workflow
+
+Request body: [WorkflowCreateIn](#workflowcreatein) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/workflows/templates
+
+List Templates
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `category` | query | No | string or null | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | array of object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/workflows/templates/{slug}
+
+Get Template
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `slug` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflows/templates/{slug}/import
+
+Import Template
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `slug` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflows/validate
+
+Validate Draft
+
+Request body: [WorkflowGraph](#workflowgraph) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | [WorkflowValidationResult](#workflowvalidationresult) |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### DELETE /v1/workflows/{workflow_id}
+
+Delete Workflow
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `204` | Successful Response | — |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/workflows/{workflow_id}
+
+Get Workflow
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### PUT /v1/workflows/{workflow_id}
+
+Update Workflow
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+
+Request body: [WorkflowUpdateIn](#workflowupdatein) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflows/{workflow_id}/duplicate
+
+Duplicate Workflow
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflows/{workflow_id}/execute
+
+Execute Workflow
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+
+Request body: [WorkflowExecuteIn](#workflowexecutein) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `202` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### GET /v1/workflows/{workflow_id}/executions
+
+List Workflow Executions
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+| `limit` | query | No | integer | Minimum: 1; Maximum: 100; Default: `20` |
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `200` | Successful Response | array of object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
+### POST /v1/workflows/{workflow_id}/save-template
+
+Save Workflow As Template
+
+| Parameter | Location | Required | Type | Details |
+| --- | --- | --- | --- | --- |
+| `workflow_id` | path | Yes | string | — |
+
+Request body: [SaveTemplateIn](#savetemplatein) (`application/json`; required).
+
+| HTTP status | Description | Response body |
+| --- | --- | --- |
+| `201` | Successful Response | object |
+| `422` | Validation Error | [HTTPValidationError](#httpvalidationerror) |
+
 ## Schemas
+
+## ApprovalDecisionIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `decision` | Yes | string | Allowed: `"approved"`, `"rejected"` |
+| `feedback` | No | string | Maximum length: 4000; Default: `""` |
+| `run_async` | No | boolean | Default: `true` |
 
 ## AssessmentCreate
 
@@ -301,6 +838,82 @@ Get Run
 | `quality_tier` | Yes | integer | — |
 | `available` | Yes | boolean | — |
 
+## ChatEstimateIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `content` | Yes | string | Minimum length: 1; Maximum length: 20000 |
+| `preference` | No | [Preference](#preference) | Default: `"balanced"` |
+
+## ChatMessageCreate
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `content` | Yes | string | Minimum length: 1; Maximum length: 20000 |
+| `preference` | No | [Preference](#preference) or null | — |
+
+## ChatMessageOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `session_id` | Yes | string | — |
+| `role` | Yes | string | — |
+| `content` | Yes | string | — |
+| `preference` | Yes | string | — |
+| `status` | Yes | string | — |
+| `error` | No | string or null | — |
+| `routing_decision` | No | object or null | — |
+| `execution_trace` | No | object or null | — |
+| `tokens_in` | No | integer or null | — |
+| `tokens_out` | No | integer or null | — |
+| `credits_used` | No | integer | Default: `0` |
+| `latency_ms` | No | integer or null | — |
+| `created_at` | Yes | string | — |
+
+## ChatSessionCreate
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `title` | No | string or null | — |
+| `default_preference` | No | [Preference](#preference) | Default: `"balanced"` |
+
+## ChatSessionDetailOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `title` | Yes | string | — |
+| `default_preference` | Yes | string | — |
+| `created_at` | Yes | string | — |
+| `updated_at` | Yes | string | — |
+| `messages` | Yes | array of [ChatMessageOut](#chatmessageout) | — |
+
+## ChatSessionSummaryOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `title` | Yes | string | — |
+| `default_preference` | Yes | string | — |
+| `created_at` | Yes | string | — |
+| `updated_at` | Yes | string | — |
+
+## ChatSessionUpdate
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `title` | No | string or null | — |
+| `default_preference` | No | [Preference](#preference) or null | — |
+
+## ChatTurnOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `session` | Yes | [ChatSessionSummaryOut](#chatsessionsummaryout) | — |
+| `user_message` | Yes | [ChatMessageOut](#chatmessageout) | — |
+| `assistant_message` | Yes | [ChatMessageOut](#chatmessageout) | — |
+
 ## ComparisonCreate
 
 | Field | Required | Type | Details |
@@ -347,6 +960,24 @@ Get Run
 | `email` | Yes | string | Minimum length: 3; Maximum length: 254 |
 | `password` | Yes | string | Minimum length: 12; Maximum length: 128 |
 
+## CreditBalanceOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `monthly_remaining` | Yes | integer | — |
+| `purchased_remaining` | Yes | integer | — |
+| `reserved_credits` | No | integer | Default: `0` |
+| `total_remaining` | Yes | integer | — |
+| `monthly_allowance` | Yes | integer | — |
+| `last_reset_at` | Yes | string | — |
+
+## CustomModelIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `model_id` | Yes | string | Minimum length: 1; Maximum length: 128 |
+| `name` | No | string or null | — |
+
 ## ExecutionOut
 
 | Field | Required | Type | Details |
@@ -369,6 +1000,54 @@ Get Run
 | --- | --- | --- | --- |
 | `detail` | No | array of [ValidationError](#validationerror) | — |
 
+## ModelRegistryOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `name` | Yes | string | — |
+| `provider_key` | Yes | string | — |
+| `model_id` | Yes | string | — |
+| `description` | Yes | string | — |
+| `supported_tasks` | Yes | array of string | — |
+| `strengths` | Yes | array of string | — |
+| `modalities` | Yes | array of string | — |
+| `context_window` | Yes | integer | — |
+| `supports_tools` | Yes | boolean | — |
+| `input_cost_per_1m_usd` | Yes | number | — |
+| `output_cost_per_1m_usd` | Yes | number | — |
+| `avg_latency_ms` | Yes | integer | — |
+| `quality_tier` | Yes | integer | — |
+| `cost_tier` | Yes | integer | — |
+| `latency_tier` | Yes | integer | — |
+| `min_plan_tier` | Yes | string | — |
+| `available` | Yes | boolean | — |
+| `provider_configured` | Yes | boolean | — |
+| `credential_source` | No | string | Default: `"mock"` |
+
+## NodePosition
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `x` | No | number | Default: `0.0` |
+| `y` | No | number | Default: `0.0` |
+
+## PackCheckoutIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `pack_id` | Yes | string | Minimum length: 1; Maximum length: 32 |
+
+## PaymentVerifyIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `payment_id` | Yes | string | Minimum length: 1; Maximum length: 36 |
+| `gateway_order_id` | Yes | string | Minimum length: 1; Maximum length: 128 |
+| `gateway_payment_id` | Yes | string | Minimum length: 1; Maximum length: 128 |
+| `gateway_signature` | Yes | string | Minimum length: 1; Maximum length: 256 |
+| `simulate_failure` | No | boolean | Default: `false` |
+
 ## Preference
 
 Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
@@ -379,6 +1058,23 @@ Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
 | --- | --- | --- | --- |
 | `goal` | Yes | string | Minimum length: 1; Maximum length: 20000 |
 | `preference` | No | [Preference](#preference) | Default: `"balanced"` |
+
+## ProviderConfigUpsertIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `api_key` | No | string or null | — |
+| `base_url` | No | string or null | — |
+| `custom_models` | No | array of [CustomModelIn](#custommodelin) or null | — |
+| `is_enabled` | No | boolean | Default: `true` |
+
+## ProviderValidateIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `api_key` | No | string or null | — |
+| `base_url` | No | string or null | — |
+| `test_model_id` | No | string or null | — |
 
 ## RoutingOptions
 
@@ -431,6 +1127,46 @@ Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
 | `created_at` | Yes | string | — |
 | `preview` | Yes | string | — |
 
+## RuntimeStatusOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `app_env` | Yes | string | — |
+| `provider_mode` | Yes | string | — |
+| `payment_mode` | Yes | string | — |
+| `providers` | Yes | object | — |
+| `workflow_limits` | Yes | object | — |
+| `payment_gateway_configured` | Yes | boolean | — |
+
+## SaveTemplateIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `name` | No | string or null | — |
+| `description` | No | string or null | — |
+| `category` | No | string | Minimum length: 1; Maximum length: 64; Default: `"Custom"` |
+| `use_case` | No | string | Maximum length: 2000; Default: `""` |
+| `complexity` | No | string | Default: `"medium"`; Allowed: `"low"`, `"medium"`, `"high"` |
+| `expected_output` | No | string | Maximum length: 2000; Default: `""` |
+
+## SubscriptionCheckoutIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `plan_id` | Yes | string | Minimum length: 1; Maximum length: 32 |
+
+## SubscriptionPlanOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `name` | Yes | string | — |
+| `description` | Yes | string | — |
+| `monthly_credits` | Yes | integer | — |
+| `price_inr_paise` | Yes | integer | — |
+| `features` | Yes | array of string | — |
+| `limits` | Yes | object | — |
+
 ## TraceOut
 
 | Field | Required | Type | Details |
@@ -443,12 +1179,68 @@ Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
 | `cost_tier` | Yes | integer | — |
 | `fallback_used` | Yes | boolean | — |
 
+## UsageRecordOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `source_type` | Yes | string | — |
+| `source_id` | Yes | string | — |
+| `provider_key` | Yes | string | — |
+| `model_id` | Yes | string | — |
+| `input_tokens` | Yes | integer or null | — |
+| `output_tokens` | Yes | integer or null | — |
+| `estimated_provider_cost_usd` | No | number | Default: `0.0` |
+| `estimated_credits` | No | integer | Default: `0` |
+| `credits_charged` | Yes | integer | — |
+| `is_finalized` | Yes | boolean | — |
+| `created_at` | Yes | string | — |
+
+## UsageRuntimeOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `provider_mode` | Yes | string | — |
+| `payment_mode` | Yes | string | — |
+
+## UsageSummaryOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `plan` | Yes | [SubscriptionPlanOut](#subscriptionplanout) | — |
+| `subscription` | Yes | [UserSubscriptionOut](#usersubscriptionout) | — |
+| `credits` | Yes | [CreditBalanceOut](#creditbalanceout) | — |
+| `usage` | Yes | [UsageTotalsOut](#usagetotalsout) | — |
+| `recent_usage` | Yes | array of [UsageRecordOut](#usagerecordout) | — |
+| `runtime` | Yes | [UsageRuntimeOut](#usageruntimeout) | — |
+
+## UsageTotalsOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `total_runs` | Yes | integer | — |
+| `total_comparisons` | Yes | integer | — |
+| `total_input_tokens` | Yes | integer | — |
+| `total_output_tokens` | Yes | integer | — |
+| `total_credits_used` | Yes | integer | — |
+
 ## UserOut
 
 | Field | Required | Type | Details |
 | --- | --- | --- | --- |
 | `id` | Yes | string | — |
 | `email` | Yes | string | — |
+
+## UserSubscriptionOut
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `id` | Yes | string | — |
+| `status` | Yes | string | — |
+| `gateway` | Yes | string | — |
+| `cancel_at_period_end` | No | boolean | Default: `false` |
+| `current_period_start` | Yes | string | — |
+| `current_period_end` | Yes | string | — |
 
 ## ValidationError
 
@@ -459,3 +1251,87 @@ Type: string. Allowed: `"quality"`, `"speed"`, `"cost"`, `"balanced"`
 | `type` | Yes | string | — |
 | `input` | No | object | — |
 | `ctx` | No | object | — |
+
+## ValidationIssue
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `level` | No | string | Default: `"error"`; Allowed: `"error"`, `"warning"` |
+| `node_key` | No | string or null | — |
+| `message` | Yes | string | — |
+
+## WorkflowCreateIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `name` | Yes | string | Minimum length: 1; Maximum length: 255 |
+| `description` | No | string | Maximum length: 4000; Default: `""` |
+| `graph` | Yes | [WorkflowGraph](#workflowgraph) | — |
+
+## WorkflowEdgeSpec
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `edge_key` | Yes | string | Minimum length: 1; Maximum length: 64 |
+| `source_node_key` | Yes | string | Minimum length: 1; Maximum length: 64 |
+| `target_node_key` | Yes | string | Minimum length: 1; Maximum length: 64 |
+| `source_handle` | No | string or null | — |
+| `target_handle` | No | string or null | — |
+| `condition` | No | object or null | — |
+| `label` | No | string or null | — |
+
+## WorkflowExecuteIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `input_payload` | No | object | — |
+| `run_async` | No | boolean | Default: `true` |
+
+## WorkflowGraph
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `nodes` | No | array of [WorkflowNodeSpec](#workflownodespec) | — |
+| `edges` | No | array of [WorkflowEdgeSpec](#workflowedgespec) | — |
+| `settings` | No | object | — |
+
+## WorkflowNodeSpec
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `node_key` | Yes | string | Minimum length: 1; Maximum length: 64 |
+| `node_type` | Yes | [WorkflowNodeType](#workflownodetype) | — |
+| `name` | Yes | string | Minimum length: 1; Maximum length: 255 |
+| `config` | No | object | — |
+| `input_mapping` | No | object | — |
+| `output_mapping` | No | object | — |
+| `position` | No | [NodePosition](#nodeposition) | — |
+
+## WorkflowNodeType
+
+Type: string. Allowed: `"input"`, `"ai_agent"`, `"conditional"`, `"router"`, `"human_approval"`, `"tool"`, `"utility"`, `"output"`
+
+## WorkflowRerunIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `input_payload` | No | object or null | — |
+| `run_async` | No | boolean | Default: `true` |
+
+## WorkflowUpdateIn
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `name` | Yes | string | Minimum length: 1; Maximum length: 255 |
+| `description` | No | string | Maximum length: 4000; Default: `""` |
+| `graph` | Yes | [WorkflowGraph](#workflowgraph) | — |
+
+## WorkflowValidationResult
+
+| Field | Required | Type | Details |
+| --- | --- | --- | --- |
+| `valid` | Yes | boolean | — |
+| `issues` | No | array of [ValidationIssue](#validationissue) | — |
+| `estimated_credits` | No | integer | Default: `0` |
+| `estimated_min_credits` | No | integer | Default: `0` |
+| `estimated_max_credits` | No | integer | Default: `0` |
