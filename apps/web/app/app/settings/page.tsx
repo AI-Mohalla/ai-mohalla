@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, Heading, Notice } from "../client";
-import { type Theme } from "../../components/theme-picker";
+import type { Theme } from "../../components/theme-toggle";
+import { useTheme } from "../../components/theme-context";
 import {
     Badge,
     ProviderLogo,
-    SelectionTile,
     SkeletonLines,
     StatusIndicator,
     useToast,
@@ -50,27 +50,21 @@ type OllamaDiscoveredModel = {
     size_bytes?: number | null;
 };
 
-const THEME_CHOICES: { value: Theme; title: string; subtitle: string; desc: string; icon: "system" | "light" | "dark" }[] = [
+const THEME_CHOICES: { value: Theme; title: string; description: string }[] = [
     {
         value: "system",
         title: "System",
-        subtitle: "Automatic",
-        desc: "Syncs seamlessly with your OS light/dark appearance.",
-        icon: "system",
+        description: "Match device",
     },
     {
         value: "light",
         title: "Light",
-        subtitle: "Alabaster & Pine",
-        desc: "Crisp daylight palette designed for long sessions.",
-        icon: "light",
+        description: "Soft, bright surfaces",
     },
     {
         value: "dark",
         title: "Dark",
-        subtitle: "Obsidian Pine",
-        desc: "Calibrated low-glare surfaces for focused engineering.",
-        icon: "dark",
+        description: "Low-glare surfaces",
     },
 ];
 
@@ -92,7 +86,7 @@ export default function SettingsPage() {
     const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
     const [configs, setConfigs] = useState<ProviderConfigItem[]>([]);
     const [loadingProviders, setLoadingProviders] = useState(true);
-    const [theme, setTheme] = useState<Theme>("system");
+    const { theme, setTheme } = useTheme();
     const [error, setError] = useState("");
 
     // Per-provider draft form state
@@ -136,10 +130,6 @@ export default function SettingsPage() {
     }, []);
 
     useEffect(() => {
-        try {
-            const saved = localStorage.getItem("mohalla-theme");
-            if (saved === "light" || saved === "dark") setTheme(saved);
-        } catch {}
         Promise.all([api<{ email: string }>("/auth/me"), refreshProvidersAndRuntime()])
             .then(([user]) => {
                 setEmail(user.email);
@@ -150,10 +140,6 @@ export default function SettingsPage() {
 
     function changeTheme(value: Theme) {
         setTheme(value);
-        document.documentElement.dataset.theme = value;
-        try {
-            localStorage.setItem("mohalla-theme", value);
-        } catch {}
         pushToast(`Switched appearance to ${value}.`, "success");
     }
 
@@ -345,18 +331,30 @@ export default function SettingsPage() {
                     <label id="settings-theme-label" style={{ marginBottom: 10 }}>
                         Workspace appearance
                     </label>
-                    <div className="ui-tile-grid cols-3" role="group" aria-labelledby="settings-theme-label">
+                    <div className="settings-theme-options" role="group" aria-labelledby="settings-theme-label">
                         {THEME_CHOICES.map(choice => (
-                            <SelectionTile
+                            <button
                                 key={choice.value}
-                                compact
-                                selected={theme === choice.value}
-                                onSelect={() => changeTheme(choice.value)}
-                                icon={choice.icon}
-                                title={choice.title}
-                                subtitle={choice.subtitle}
-                                description={choice.desc}
-                            />
+                                type="button"
+                                className={`settings-theme-option ${theme === choice.value ? "is-selected" : ""}`}
+                                aria-pressed={theme === choice.value}
+                                onClick={() => changeTheme(choice.value)}
+                            >
+                                <span className={`settings-theme-preview is-${choice.value}`} aria-hidden="true">
+                                    <span className="settings-theme-preview-lines">
+                                        <i />
+                                        <i />
+                                    </span>
+                                    <span className="settings-theme-preview-accent" />
+                                </span>
+                                <span className="settings-theme-copy">
+                                    <strong>{choice.title}</strong>
+                                    <span>{choice.description}</span>
+                                </span>
+                                <span className="settings-theme-check" aria-hidden="true">
+                                    <Icon name="check" />
+                                </span>
+                            </button>
                         ))}
                     </div>
                 </section>
@@ -401,9 +399,7 @@ export default function SettingsPage() {
                                 ))}
                                 <li>
                                     <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                        <span className="ui-provider-logo is-neutral" aria-hidden="true">
-                                            <Icon name="billing" />
-                                        </span>
+                                        <ProviderLogo provider="razorpay" />
                                         <strong>Razorpay Gateway</strong>
                                     </span>
                                     <StatusIndicator value={runtime.payment_gateway_configured ? "active" : "proposed"} />

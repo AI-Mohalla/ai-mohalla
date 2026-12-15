@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthControls } from "../components/auth-controls";
-import { ThemePicker, type Theme } from "../components/theme-picker";
+import { ThemeToggle } from "../components/theme-toggle";
+import { useTheme } from "../components/theme-context";
 import { TaskCacheProvider } from "./task-cache";
 import { UsageProvider, useUsage } from "./usage-context";
 import { Icon } from "../components/ui-icon";
@@ -49,8 +50,8 @@ export default function WorkspaceLayout({ children }: {
     const [ready, setReady] = useState(false);
     const [owner, setOwner] = useState("");
     const [error, setError] = useState("");
-    const [theme, setTheme] = useState<Theme>("system");
     const [collapsed, setCollapsed] = useState(false);
+    const { theme, setTheme } = useTheme();
     const pathname = usePathname();
     const router = useRouter();
     const drawer = useRef<HTMLDialogElement>(null);
@@ -58,8 +59,6 @@ export default function WorkspaceLayout({ children }: {
 
     useEffect(() => {
         try {
-            const saved = localStorage.getItem("mohalla-theme");
-            if (saved === "light" || saved === "dark") setTheme(saved);
             if (localStorage.getItem("mohalla-sidebar-collapsed") === "1") setCollapsed(true);
         } catch {}
         let mounted = true;
@@ -120,14 +119,6 @@ export default function WorkspaceLayout({ children }: {
         desktop.addEventListener("change", closeDrawerOnDesktop);
         return () => desktop.removeEventListener("change", closeDrawerOnDesktop);
     }, []);
-
-    function appearance(value: Theme) {
-        setTheme(value);
-        document.documentElement.dataset.theme = value;
-        try {
-            localStorage.setItem("mohalla-theme", value);
-        } catch {}
-    }
 
     function toggleCollapse() {
         setCollapsed(prev => {
@@ -275,7 +266,7 @@ export default function WorkspaceLayout({ children }: {
                     </div>
                     <div className="nav-actions">
                         {ready && <TopbarModeBadge />}
-                        <ThemePicker value={theme} onChange={appearance} />
+                        <ThemeToggle value={theme} onChange={setTheme} />
                         <AuthControls />
                     </div>
                 </header>

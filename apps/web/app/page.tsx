@@ -9,7 +9,8 @@ type Preference = "quality" | "speed" | "cost" | "balanced";
 import { Icon, type IconName } from "./components/ui-icon";
 import { AuthControls } from "./components/auth-controls";
 import { FaqItem } from "./components/faq-item";
-import { ThemePicker, type Theme } from "./components/theme-picker";
+import { ThemeToggle } from "./components/theme-toggle";
+import { useTheme } from "./components/theme-context";
 import { Badge, SelectionTile } from "./components/ui";
 
 const brandPath = "/brand/ai-mohalla-43-option-05-logo-kit/svg/";
@@ -125,9 +126,9 @@ function Logo() {
 
 export default function HomePage() {
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
   const [goal, setGoal] = useState("");
   const [preference, setPreference] = useState<Preference>("balanced");
-  const [theme, setTheme] = useState<Theme>("system");
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewModel, setPreviewModel] = useState("anthropic-claude");
   const [plans, setPlans] = useState<PublicPlan[]>(FALLBACK_PLANS);
@@ -145,11 +146,6 @@ export default function HomePage() {
         }
       }
     } catch {}
-    try {
-      const saved = localStorage.getItem("mohalla-theme");
-      if (saved === "light" || saved === "dark") setTheme(saved);
-    } catch {}
-
     fetch("/backend/v1/plans", { cache: "no-store" })
       .then(async r => (r.ok ? ((await r.json()) as PublicPlan[]) : null))
       .then(data => {
@@ -157,14 +153,6 @@ export default function HomePage() {
       })
       .catch(() => {});
   }, []);
-
-  function changeTheme(value: Theme) {
-    setTheme(value);
-    document.documentElement.dataset.theme = value;
-    try {
-      localStorage.setItem("mohalla-theme", value);
-    } catch {}
-  }
 
   function start(text?: string) {
     try {
@@ -201,7 +189,7 @@ export default function HomePage() {
             <a href={docsUrl} onClick={() => setMenuOpen(false)}>Docs <Icon name="arrow" /></a>
           </nav>
           <div className="nav-actions">
-            <ThemePicker value={theme} onChange={changeTheme} />
+            <ThemeToggle value={theme} onChange={setTheme} />
             <AuthControls />
             <button
               ref={menuButton}
