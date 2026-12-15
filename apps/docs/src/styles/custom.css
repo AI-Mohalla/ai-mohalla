@@ -133,8 +133,14 @@ h1 { line-height: 1.15; text-wrap: balance; }
 
 .header site-search button[data-open-modal] { min-height: 44px; }
 @media (max-width: 49.99rem) {
+  :root { --sl-nav-height: 4rem; }
   .header site-search button[data-open-modal] { min-width: 44px; }
   :root:not([data-has-sidebar]) .header > .right-group { display: flex; }
+  .sidebar-content a, .sidebar-content summary { min-height: 44px; }
+  .sidebar-content a {
+    display: flex;
+    align-items: center;
+  }
 }
 
 /* Equal outer columns center desktop search in the viewport. */
@@ -153,4 +159,7 @@ h1 { line-height: 1.15; text-wrap: balance; }
 
 @media (max-width: 30rem) {
   .hero .actions { flex-direction: column; align-items: stretch; }
+  .sl-markdown-content :is(th, td) { padding-inline: 0.5rem; }
+  .sl-markdown-content :is(th, td):first-child { padding-inline-start: 0; }
+  .sl-markdown-content :is(th, td):last-child { padding-inline-end: 0; }
 }

@@ -112,6 +112,15 @@ export default function WorkspaceLayout({ children }: {
         document.getElementById("workspace-main")?.focus({ preventScroll: true });
     }, [pathname]);
 
+    useEffect(() => {
+        const desktop = window.matchMedia("(width > 960px)");
+        function closeDrawerOnDesktop() {
+            if (desktop.matches) drawer.current?.close();
+        }
+        desktop.addEventListener("change", closeDrawerOnDesktop);
+        return () => desktop.removeEventListener("change", closeDrawerOnDesktop);
+    }, []);
+
     function appearance(value: Theme) {
         setTheme(value);
         document.documentElement.dataset.theme = value;

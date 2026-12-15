@@ -285,6 +285,24 @@ export function ChatWorkspace() {
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const threadEndRef = useRef<HTMLDivElement>(null);
+    const sessionsToggle = useRef<HTMLButtonElement>(null);
+    const sessionsClose = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!sidebarOpen) return;
+        sessionsClose.current?.focus();
+        const desktop = window.matchMedia("(width > 1100px)");
+        function closeOnDesktop() {
+            if (desktop.matches) setSidebarOpen(false);
+        }
+        desktop.addEventListener("change", closeOnDesktop);
+        return () => desktop.removeEventListener("change", closeOnDesktop);
+    }, [sidebarOpen]);
+
+    function closeSessions() {
+        setSidebarOpen(false);
+        sessionsToggle.current?.focus();
+    }
 
     const loadSessions = useCallback(async () => {
         try {
@@ -307,6 +325,7 @@ export function ChatWorkspace() {
             setActiveSession(detail);
             setMessages(detail.messages);
             setPreference(detail.default_preference || "balanced");
+            if (sessionsClose.current?.getClientRects().length) sessionsToggle.current?.focus();
             setSidebarOpen(false);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Could not open conversation.");
@@ -514,7 +533,14 @@ export function ChatWorkspace() {
 
     return (
         <div className="chat-shell">
-            <aside className={`chat-rail ${sidebarOpen ? "is-open" : ""}`} aria-label="Conversations">
+            <aside
+                id="chat-conversations"
+                className={`chat-rail ${sidebarOpen ? "is-open" : ""}`}
+                aria-label="Conversations"
+                onKeyDown={event => {
+                    if (event.key === "Escape" && sidebarOpen) closeSessions();
+                }}
+            >
                 <div className="chat-rail-head">
                     <button type="button" className="button small chat-new-btn" onClick={startNewChat}>
                         <Icon name="plus" />New chat
@@ -522,7 +548,8 @@ export function ChatWorkspace() {
                     <button
                         type="button"
                         className="secondary-button chat-rail-close"
-                        onClick={() => setSidebarOpen(false)}
+                        ref={sessionsClose}
+                        onClick={closeSessions}
                     >
                         Close
                     </button>
@@ -581,6 +608,9 @@ export function ChatWorkspace() {
                     <button
                         type="button"
                         className="secondary-button chat-sessions-toggle"
+                        ref={sessionsToggle}
+                        aria-controls="chat-conversations"
+                        aria-expanded={sidebarOpen}
                         onClick={() => setSidebarOpen(v => !v)}
                     >
                         <Icon name="history" />Chats ({sessions.length})

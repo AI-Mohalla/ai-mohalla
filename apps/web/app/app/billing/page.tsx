@@ -525,7 +525,7 @@ export default function BillingPage() {
                         )}
 
                         {activeTab === "ledger" && (
-                            <div className="billing-table-wrap">
+                            <div className="billing-table-wrap" role="region" aria-label="Credit ledger" tabIndex={0}>
                                 <table className="billing-table">
                                     <thead>
                                         <tr><th>Type</th><th>Amount</th><th>Balance</th><th>Description</th><th>Time</th></tr>
@@ -549,7 +549,7 @@ export default function BillingPage() {
                             data.payments.length === 0 ? (
                                 <p className="ws-help">No payment transactions recorded yet.</p>
                             ) : (
-                                <div className="billing-table-wrap">
+                                <div className="billing-table-wrap" role="region" aria-label="Payment transactions" tabIndex={0}>
                                     <table className="billing-table">
                                         <thead>
                                             <tr><th>Purpose</th><th>Gateway</th><th>Order ID</th><th>Amount</th><th>Status</th><th>Time</th></tr>
