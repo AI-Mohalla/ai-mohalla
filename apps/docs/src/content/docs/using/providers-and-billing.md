@@ -7,6 +7,8 @@ description: "Connect an inference provider and understand Mohalla credits and c
 
 Open **Settings → Connected AI Providers**. Choose OpenAI, Anthropic, Google Gemini, or Groq, enter your provider key, and save. If the instance uses a custom OpenAI-compatible endpoint, confirm the base URL before connecting an OpenAI key. A blank override can use the server's configured base URL. Use **Validate Inference** to test the connection. Validation sends a live inference request and may incur provider usage. The saved key is shown as a masked hint.
 
+Gemini validation uses Gemini 3.5 Flash-Lite by default. Chat can route to Gemini 3.5 Flash-Lite or Gemini 3.8 Flash using your enabled connection.
+
 Groq connects directly to GroqCloud. The built-in Groq models are GPT-OSS 20B and GPT-OSS 120B for text. Chat can route to them automatically, and Developer Mode lets you choose them for AI Agent nodes. Labs candidates are configured by the instance operator.
 
 Chat and Developer Mode can use enabled account connections even when the server defaults to mock inference. Check the source badge and execution details to see whether a request used an account key, a server adapter, Ollama, or mock inference. Removing a saved configuration can make the server adapter available again. Keep keys in Settings and out of prompts, reports, and workflow input fields.

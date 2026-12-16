@@ -269,12 +269,14 @@ async def test_anthropic_alias_normalization_and_streaming(monkeypatch: pytest.M
 
 async def test_gemini_streaming_and_validation(monkeypatch: pytest.MonkeyPatch) -> None:
     sse_body = (
-        'data: {"candidates":[{"content":{"parts":[{"text":"Gemini "}]}}],"modelVersion":"gemini-2.5-flash"}\n\n'
+        'data: {"candidates":[{"content":{"parts":[{"text":"Gemini "}]}}],"modelVersion":"gemini-3.5-flash-lite"}\n\n'
         'data: {"candidates":[{"content":{"parts":[{"text":"live"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":14,"candidatesTokenCount":6}}\n\n'
     )
 
     def handler(req: httpx.Request) -> httpx.Response:
         assert req.headers["x-goog-api-key"] == "gem-byok-key"
+        assert req.url.path.startswith("/v1beta/models/gemini-3.5-flash-lite:")
+        assert "temperature" not in json.loads(req.content)["generationConfig"]
         if ":streamGenerateContent" in req.url.path:
             assert req.url.params.get("alt") == "sse"
             return httpx.Response(200, text=sse_body)
@@ -290,6 +292,7 @@ async def test_gemini_streaming_and_validation(monkeypatch: pytest.MonkeyPatch) 
     adapter = GeminiAdapter(api_key="gem-byok-key")
     probe = await adapter.validate_connection("gemini-2.5-flash")
     assert probe["valid"] is True
+    assert probe["model_id"] == "gemini-3.5-flash-lite"
 
     chunks = [
         c
@@ -304,6 +307,78 @@ async def test_gemini_streaming_and_validation(monkeypatch: pytest.MonkeyPatch) 
     )
     assert sync_res.usage.input_tokens == 14
     assert sync_res.usage.output_tokens == 6
+
+
+def test_saved_gemini_key_validates_and_streams_without_fallback(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "provider_mode", "mock")
+    monkeypatch.setattr(settings, "gemini_model", "gemini-2.5-flash")
+    # Simulate the registry already populated by an older version.
+    with database.SessionLocal() as session:
+        for registry_id, previous_name in [
+            ("gemini-2.5-flash", "Gemini 2.5 Flash"),
+            ("gemini-2.5-pro", "Gemini 2.5 Pro"),
+        ]:
+            model = session.get(ModelRegistryRow, registry_id)
+            model.model_id = registry_id
+            model.name = previous_name
+        session.commit()
+        seed_model_registry(session)
+        assert session.get(ModelRegistryRow, "gemini-2.5-pro").model_id == "gemini-3.8-flash"
+
+    key = "gem-fake-account-key"
+    config_url = "/v1/providers/configs/gemini"
+    saved = client.put(config_url, json={"api_key": f" {key} ", "base_url": "", "is_enabled": True})
+    assert saved.status_code == 200
+    assert saved.json()["effective_source"] == "byok"
+    assert saved.json()["default_test_model"] == "gemini-3.5-flash-lite"
+    assert key not in saved.text
+
+    calls = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.url.host == "generativelanguage.googleapis.com"
+        assert req.headers["x-goog-api-key"] == key
+        model, operation = req.url.path.rsplit("/", 1)[-1].split(":")
+        assert model == "gemini-3.5-flash-lite"
+        calls.append(operation)
+        payload = json.loads(req.content)
+        assert "temperature" not in payload["generationConfig"]
+        if operation == "generateContent":
+            assert payload["generationConfig"]["maxOutputTokens"] >= 256
+            return httpx.Response(
+                200, json={"candidates": [{"content": {"parts": [{"text": "OK"}]}}]},
+            )
+        assert req.url.params["alt"] == "sse"
+        return httpx.Response(
+            200,
+            text='data: {"candidates":[{"content":{"parts":[{"text":"Gemini account reply."}]}}]}\n\n',
+        )
+
+    _patch_httpx(monkeypatch, handler)
+    validated = client.post(f"{config_url}/validate", json={})
+    assert validated.status_code == 200
+    assert validated.json()["probe"]["model_id"] == "gemini-3.5-flash-lite"
+
+    session_id = client.post("/v1/chat/sessions", json={}).json()["id"]
+    response = client.post(
+        f"/v1/chat/sessions/{session_id}/messages/stream",
+        json={"content": "Summarize this short sentence.", "preference": "speed"},
+    )
+    assert response.status_code == 200
+    assert "event: done" in response.text
+    turn = next(
+        json.loads(line[6:]) for line in response.text.splitlines()
+        if line.startswith("data: ") and '"assistant_message"' in line
+    )
+    assistant = turn["assistant_message"]
+    assert assistant["content"] == "Gemini account reply."
+    assert assistant["routing_decision"]["fallback_used"] is False
+    step = assistant["execution_trace"]["steps"][0]
+    assert step["credential_source"] == "byok"
+    assert step["provider_key"] == "gemini"
+    assert calls == ["generateContent", "streamGenerateContent"]
 
 
 async def test_ollama_discovery_completion_and_streaming(monkeypatch: pytest.MonkeyPatch) -> None:

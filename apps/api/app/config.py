@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 
 class Settings(BaseSettings):
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = Field(default="", repr=False)
     anthropic_model: str = ""
     gemini_api_key: str = Field(default="", repr=False)
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = DEFAULT_GEMINI_MODEL
     groq_api_key: str = Field(default="", repr=False)
     ollama_base_url: str = Field(default="http://127.0.0.1:11434", repr=False)
     credential_encryption_key: str = Field(default="", repr=False)

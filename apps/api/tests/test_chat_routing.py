@@ -208,14 +208,16 @@ def test_all_providers_failing_saves_failed_chat_message(
 async def test_gemini_adapter_contract_and_error_safety(monkeypatch: pytest.MonkeyPatch) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["x-goog-api-key"] == "gem-test-key"
+        assert request.url.path == "/v1beta/models/gemini-3.8-flash:generateContent"
         body = json.loads(request.content)
         assert body["systemInstruction"]["parts"][0]["text"] == "Be concise"
+        assert "temperature" not in body["generationConfig"]
         return httpx.Response(
             200,
             json={
                 "candidates": [{"content": {"parts": [{"text": "Gemini reply"}]}, "finishReason": "STOP"}],
                 "usageMetadata": {"promptTokenCount": 12, "candidatesTokenCount": 8, "totalTokenCount": 20},
-                "modelVersion": "gemini-2.5-flash",
+                "modelVersion": "gemini-3.8-flash",
             },
             headers={"x-goog-request-id": "gem-req-1"},
         )
@@ -230,8 +232,8 @@ async def test_gemini_adapter_contract_and_error_safety(monkeypatch: pytest.Monk
     result = await adapter.complete(
         CompletionRequest(
             prompt="Hi",
-            model_id="gemini-2.5-flash",
-            capability_name="Gemini 2.5 Flash",
+            model_id="gemini-2.5-pro",
+            capability_name="Gemini 3.8 Flash",
             system_prompt="Be concise",
         )
     )
@@ -240,6 +242,7 @@ async def test_gemini_adapter_contract_and_error_safety(monkeypatch: pytest.Monk
     assert result.usage.output_tokens == 8
     assert result.usage.total_tokens == 20
     assert result.provider_request_id == "gem-req-1"
+    assert result.reported_model_id == "gemini-3.8-flash"
 
 
 def test_all_four_preferences_and_session_management_end_to_end(client: TestClient) -> None:
@@ -256,9 +259,9 @@ def test_all_four_preferences_and_session_management_end_to_end(client: TestClie
         assert assistant["status"] == "succeeded"
         chosen_by_pref[pref] = assistant["routing_decision"]["primary_model"]
 
-    assert chosen_by_pref["quality"] == "Gemini 2.5 Pro"
-    assert chosen_by_pref["speed"] == "Gemini 2.5 Flash"
-    assert chosen_by_pref["cost"] == "Gemini 2.5 Flash"
+    assert chosen_by_pref["quality"] == "Gemini 3.8 Flash"
+    assert chosen_by_pref["speed"] == "Gemini 3.5 Flash-Lite"
+    assert chosen_by_pref["cost"] == "Gemini 3.5 Flash-Lite"
 
     patched = client.patch(
         f"/v1/chat/sessions/{session_id}",

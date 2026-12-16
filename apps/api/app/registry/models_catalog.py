@@ -1,9 +1,11 @@
 """Centralized model registry catalog with capabilities, context windows, pricing, and modalities."""
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.config import DEFAULT_GEMINI_MODEL
 from app.domain.models import ModelSpec
 from app.persistence.models import ModelRegistryRow, UserProviderConfigRow
+from app.providers.gemini import GEMINI_REASONING_MODEL
 from app.providers.groq import DEFAULT_GROQ_MODEL
 
 
@@ -138,17 +140,17 @@ def default_model_registry() -> list[ModelSpec]:
         ),
         ModelSpec(
             id="gemini-2.5-flash",
-            name="Gemini 2.5 Flash",
+            name="Gemini 3.5 Flash-Lite",
             provider_key="gemini",
-            model_id="gemini-2.5-flash",
+            model_id=DEFAULT_GEMINI_MODEL,
             description="Ultra-fast 1M-context model optimized for rapid synthesis, research triage, and low cost.",
             supported_tasks=["explain", "summarize", "research", "analysis", "code", "other"],
             strengths=["summarize", "research", "analysis"],
             modalities=["text", "vision", "audio", "pdf"],
             context_window=1_000_000,
             supports_tools=True,
-            input_cost_per_1m_usd=0.10,
-            output_cost_per_1m_usd=0.40,
+            input_cost_per_1m_usd=0.30,
+            output_cost_per_1m_usd=2.50,
             avg_latency_ms=650,
             quality_tier=2,
             cost_tier=1,
@@ -159,17 +161,17 @@ def default_model_registry() -> list[ModelSpec]:
         ),
         ModelSpec(
             id="gemini-2.5-pro",
-            name="Gemini 2.5 Pro",
+            name="Gemini 3.8 Flash",
             provider_key="gemini",
-            model_id="gemini-2.5-pro",
+            model_id=GEMINI_REASONING_MODEL,
             description="Deep reasoning and million-token context model for complex research and architecture.",
             supported_tasks=["explain", "summarize", "research", "architecture", "analysis", "code", "writing", "other"],
             strengths=["research", "analysis", "architecture"],
             modalities=["text", "vision", "audio", "pdf"],
             context_window=1_000_000,
             supports_tools=True,
-            input_cost_per_1m_usd=1.25,
-            output_cost_per_1m_usd=10.00,
+            input_cost_per_1m_usd=1.50,
+            output_cost_per_1m_usd=7.50,
             avg_latency_ms=2600,
             quality_tier=3,
             cost_tier=2,
@@ -207,12 +209,44 @@ def row_to_model_spec(row: ModelRegistryRow) -> ModelSpec:
 
 
 def seed_model_registry(session: Session) -> None:
-    existing_ids = set(session.scalars(select(ModelRegistryRow.id)))
-    # Backfill the new provider on existing installations and preserve catalog edits.
-    specs = groq_model_specs() if existing_ids else default_model_registry()
-    missing = [spec for spec in specs if spec.id not in existing_ids]
+    existing_targets = {
+        (provider_key, registry_id): model_id
+        for provider_key, registry_id, model_id in session.execute(
+            select(ModelRegistryRow.provider_key, ModelRegistryRow.id, ModelRegistryRow.model_id)
+        )
+    }
+    existing_ids = {registry_id for _, registry_id in existing_targets}
+    defaults = default_model_registry()
+    # Backfill Groq on existing installations and preserve other catalog entries.
+    missing = [
+        spec for spec in defaults
+        if spec.id not in existing_ids and (not existing_ids or spec.provider_key == "groq")
+    ]
     if missing:
         session.add_all(ModelRegistryRow(**spec.model_dump()) for spec in missing)
+
+    # Saved workflows reference registry IDs. Update the Gemini targets in place.
+    retired = [
+        spec for spec in defaults
+        if spec.provider_key == "gemini" and existing_targets.get(("gemini", spec.id)) == spec.id
+    ]
+    for spec in retired:
+        session.execute(
+            update(ModelRegistryRow)
+            .where(
+                ModelRegistryRow.id == spec.id,
+                ModelRegistryRow.provider_key == spec.provider_key,
+                ModelRegistryRow.model_id == spec.id,
+            )
+            .values(
+                model_id=spec.model_id,
+                name=spec.name,
+                input_cost_per_1m_usd=spec.input_cost_per_1m_usd,
+                output_cost_per_1m_usd=spec.output_cost_per_1m_usd,
+            )
+        )
+
+    if missing or retired:
         session.commit()
 
 

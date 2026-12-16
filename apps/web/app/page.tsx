@@ -67,7 +67,7 @@ const MODEL_ECOSYSTEM = [
   {
     id: "gemini-flash",
     provider: "gemini",
-    title: "Gemini 2.5 Flash",
+    title: "Gemini 3.5 Flash-Lite",
     subtitle: "Google Gemini",
     desc: "Large-context analysis, rapid document synthesis, and economical multi-step passes.",
     badges: ["1M context", "High speed"],

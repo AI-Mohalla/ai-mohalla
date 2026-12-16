@@ -22,6 +22,7 @@ from app.providers.factory import (
     server_api_key,
     user_provider_sources,
 )
+from app.providers.gemini import default_gemini_test_model
 from app.providers.groq import DEFAULT_GROQ_MODEL
 from app.providers.ollama import OllamaAdapter, validate_ollama_base_url
 
@@ -30,7 +31,6 @@ providers_router = APIRouter(prefix="/v1/providers", tags=["Providers & BYOK"])
 _DEFAULT_MODELS: dict[str, str] = {
     "openai_compatible": "gpt-4o-mini",
     "anthropic": "claude-3-5-haiku-20241022",
-    "gemini": "gemini-2.5-flash",
     "groq": DEFAULT_GROQ_MODEL,
     "ollama": "",
 }
@@ -88,6 +88,9 @@ def _serialize_config(
     row: UserProviderConfigRow | None,
     effective_sources: dict[str, str],
 ) -> dict[str, Any]:
+    default_model = _DEFAULT_MODELS.get(provider_key, "")
+    if provider_key == "gemini":
+        default_model = default_gemini_test_model(row.base_url if row else None)
     return {
         "provider_key": provider_key,
         "has_byok_key": bool(row and row.key_hint),
@@ -100,7 +103,7 @@ def _serialize_config(
         "last_validated_at": timestamp(row.last_validated_at) if row and row.last_validated_at else None,
         "server_configured": settings.provider_mode == "live" and bool(server_api_key(provider_key)),
         "effective_source": effective_sources.get(provider_key, "unconfigured"),
-        "default_test_model": _DEFAULT_MODELS.get(provider_key, ""),
+        "default_test_model": default_model,
     }
 
 

@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
-from app.config import settings
+from app.config import DEFAULT_GEMINI_MODEL, settings
 from app.providers.base import (
     CompletionRequest,
     CompletionResult,
@@ -17,15 +17,32 @@ from app.providers.base import (
 )
 from app.providers.openai_compatible import _identifier, _retry_after
 
+_GOOGLE_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+GEMINI_REASONING_MODEL = "gemini-3.8-flash"
+_LEGACY_MODELS = {
+    "gemini-2.5-flash": DEFAULT_GEMINI_MODEL,
+    "gemini-2.5-pro": GEMINI_REASONING_MODEL,
+}
+
+
+def _resolve_model_id(model_id: str, base_url: str | None) -> str:
+    if not base_url or base_url.rstrip("/") == _GOOGLE_BASE_URL:
+        return _LEGACY_MODELS.get(model_id, model_id)
+    return model_id
+
+
+def default_gemini_test_model(base_url: str | None) -> str:
+    return _resolve_model_id(settings.gemini_model.strip() or DEFAULT_GEMINI_MODEL, base_url)
+
 
 class GeminiAdapter:
     key = "gemini"
 
     def __init__(self, api_key: str | None = None, base_url: str | None = None) -> None:
         self.api_key = api_key if api_key is not None else settings.gemini_api_key
-        self.base_url = (base_url or "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
+        self.base_url = (base_url or _GOOGLE_BASE_URL).rstrip("/")
 
-    def _build_payload(self, request: CompletionRequest) -> dict:
+    def _build_payload(self, request: CompletionRequest, model_id: str) -> dict:
         contents = []
         if request.messages:
             for msg in request.messages:
@@ -34,13 +51,10 @@ class GeminiAdapter:
         else:
             contents.append({"role": "user", "parts": [{"text": request.prompt}]})
 
-        payload: dict = {
-            "contents": contents,
-            "generationConfig": {
-                "maxOutputTokens": request.max_output_tokens,
-                "temperature": request.temperature if request.temperature is not None else 0.3,
-            },
-        }
+        generation_config: dict = {"maxOutputTokens": request.max_output_tokens}
+        if model_id not in _LEGACY_MODELS.values():
+            generation_config["temperature"] = request.temperature if request.temperature is not None else 0.3
+        payload: dict = {"contents": contents, "generationConfig": generation_config}
         if request.system_prompt:
             payload["systemInstruction"] = {"parts": [{"text": request.system_prompt}]}
         return payload
@@ -53,8 +67,9 @@ class GeminiAdapter:
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
 
-        payload = self._build_payload(request)
-        url = f"{self.base_url}/models/{request.model_id}:generateContent"
+        model_id = _resolve_model_id(request.model_id, self.base_url)
+        payload = self._build_payload(request, model_id)
+        url = f"{self.base_url}/models/{model_id}:generateContent"
         try:
             async with asyncio.timeout(settings.provider_timeout_seconds):
                 async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
@@ -124,7 +139,7 @@ class GeminiAdapter:
             text=text,
             usage=usage,
             provider_request_id=_identifier(response.headers.get("x-goog-request-id")),
-            reported_model_id=_identifier(data.get("modelVersion")) or _identifier(request.model_id),
+            reported_model_id=_identifier(data.get("modelVersion")) or _identifier(model_id),
             finish_reason=_identifier(candidate.get("finishReason")),
         )
 
@@ -135,8 +150,9 @@ class GeminiAdapter:
                 code=ProviderErrorCode.CONFIGURATION,
                 delivery_state=DeliveryState.NOT_DISPATCHED,
             )
-        payload = self._build_payload(request)
-        url = f"{self.base_url}/models/{request.model_id}:streamGenerateContent?alt=sse"
+        model_id = _resolve_model_id(request.model_id, self.base_url)
+        payload = self._build_payload(request, model_id)
+        url = f"{self.base_url}/models/{model_id}:streamGenerateContent?alt=sse"
         try:
             async with asyncio.timeout(settings.provider_timeout_seconds):
                 async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
@@ -170,14 +186,14 @@ class GeminiAdapter:
             raise ProviderError("Could not reach the model provider.", code=ProviderErrorCode.NETWORK) from exc
 
     async def validate_connection(self, model_id: str | None = None) -> dict:
-        target = (model_id or settings.gemini_model or "gemini-2.5-flash").strip()
+        target = (model_id or "").strip() or default_gemini_test_model(self.base_url)
         result = await self.complete(
             CompletionRequest(
                 prompt="Reply with OK.",
                 model_id=target,
                 capability_name="Gemini Validation",
                 system_prompt="Reply concisely with OK.",
-                max_output_tokens=16,
+                max_output_tokens=1024,
                 temperature=0.0,
             )
         )
